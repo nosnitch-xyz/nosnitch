@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyHistory, extendHistory, findPayouts, historyRange } from "./history.ts";
+import {
+  emptyHistory,
+  extendHistory,
+  findPayouts,
+  historyRange,
+  latestPayouts,
+  payoutCount,
+} from "./history.ts";
 
 const alice = new Uint8Array(43).fill(1);
 const bob = new Uint8Array(43).fill(2);
@@ -21,6 +28,15 @@ test("finds the payouts to one receiver across several updates", () => {
     { zatoshi: large, height: 111, time: 2775 },
   ]);
   assert.deepEqual(findPayouts(history, new Uint8Array(43)), []);
+});
+
+test("lists the newest payouts first", () => {
+  const payouts = [payout(alice, 1), payout(bob, 2), payout(alice, 3)];
+  const history = extendHistory(emptyHistory(1), payouts, 3);
+  assert.equal(payoutCount(history), 3);
+  const heights = (limit: number) => latestPayouts(history, limit).map(({ height }) => height);
+  assert.deepEqual(heights(2), [3, 2]);
+  assert.deepEqual(heights(9), [3, 2, 1]);
 });
 
 test("does not contain the receiver itself", () => {

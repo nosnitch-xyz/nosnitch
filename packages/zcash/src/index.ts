@@ -7,5 +7,7 @@ export {
   type History,
   type HistoryPayout,
   historyRange,
+  latestPayouts,
+  payoutCount,
 } from "./history.ts";
 export { type Payout, readPayouts } from "./payout.ts";

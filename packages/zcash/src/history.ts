@@ -1,5 +1,5 @@
 import { blake2b } from "@noble/hashes/blake2.js";
-import { bytesToHex, concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { MinedPayout } from "./bridge.ts";
 import { ByteReader } from "./byte-reader.ts";
 
@@ -61,19 +61,36 @@ export function extendHistory(history: History, payouts: MinedPayout[], to: numb
   return concatBytes(encodeHeader(range.from, to), rows, ...payouts.map(encodeRow));
 }
 
+function readRow(row: Uint8Array): HistoryPayout {
+  const view = new DataView(row.buffer, row.byteOffset + KEY_LENGTH);
+  return {
+    zatoshi: view.getBigUint64(0, true),
+    height: view.getUint32(8, true),
+    time: view.getUint32(12, true),
+  };
+}
+
 /** Lists the payouts to one Orchard receiver, oldest first. */
 export function findPayouts(history: History, receiver: Uint8Array): HistoryPayout[] {
-  const wanted = bytesToHex(receiverKey(receiver));
+  const key = receiverKey(receiver);
   const found: HistoryPayout[] = [];
   for (let offset = HEADER_LENGTH; offset < history.length; offset += ROW_LENGTH) {
     const row = history.subarray(offset, offset + ROW_LENGTH);
-    if (bytesToHex(row.subarray(0, KEY_LENGTH)) !== wanted) continue;
-    const view = new DataView(row.buffer, row.byteOffset + KEY_LENGTH);
-    found.push({
-      zatoshi: view.getBigUint64(0, true),
-      height: view.getUint32(8, true),
-      time: view.getUint32(12, true),
-    });
+    if (key.every((byte, i) => byte === row[i])) found.push(readRow(row));
   }
   return found;
+}
+
+/** Returns how many payouts the history holds. */
+export function payoutCount(history: History): number {
+  return (history.length - HEADER_LENGTH) / ROW_LENGTH;
+}
+
+/** Lists the newest payouts, newest first. */
+export function latestPayouts(history: History, limit: number): HistoryPayout[] {
+  const length = Math.min(limit, payoutCount(history));
+  return Array.from({ length }, (_, i) => {
+    const end = history.length - i * ROW_LENGTH;
+    return readRow(history.subarray(end - ROW_LENGTH, end));
+  });
 }
