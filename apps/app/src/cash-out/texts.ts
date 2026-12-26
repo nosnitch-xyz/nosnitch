@@ -3,6 +3,8 @@ import { formatUsdt, WalletError } from "../lib/bnb-chain/index.ts";
 import { OneClickError, type Problem, type SwapStatus } from "../lib/one-click/index.ts";
 import { type CashOut, NotSavedError, type Stage } from "./cash-out.ts";
 
+export const SUPPORT_URL = "https://t.me/near_intents";
+
 // Rounded down, because "at least" must stay true.
 const usdt = new Intl.NumberFormat("en", { maximumFractionDigits: 2, roundingMode: "trunc" });
 const clock = new Intl.DateTimeFormat("en", { timeStyle: "short" });

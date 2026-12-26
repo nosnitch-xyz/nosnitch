@@ -9,6 +9,7 @@ export interface MinedTransaction {
 
 const SERVICE = "cash.z.wallet.sdk.rpc.CompactTxStreamer";
 const TIMEOUT_MS = 60_000;
+const HEIGHT_TIMEOUT_MS = 10_000;
 const DATA_FRAME = 0;
 
 function uint32(value: number): Uint8Array {
@@ -32,12 +33,17 @@ function readFrames(body: Uint8Array): { messages: Uint8Array[]; trailer: string
 }
 
 /** Calls a light server over gRPC-Web, which works from a browser and from Node.js. */
-async function call(server: string, method: string, request: Uint8Array): Promise<Uint8Array[]> {
+async function call(
+  server: string,
+  method: string,
+  request: Uint8Array,
+  timeout = TIMEOUT_MS,
+): Promise<Uint8Array[]> {
   const response = await fetch(`${server}/${SERVICE}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/grpc-web+proto", "X-Grpc-Web": "1" },
     body: concatBytes(Uint8Array.of(DATA_FRAME), uint32(request.length), request),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) throw new Error(`${server} answered with HTTP ${String(response.status)}`);
 
@@ -60,7 +66,7 @@ function toTransaction(message: Uint8Array): MinedTransaction {
 
 /** Returns the height of the newest block. */
 export async function latestHeight(server: string): Promise<number> {
-  const [block] = await call(server, "GetLatestBlock", new Uint8Array());
+  const [block] = await call(server, "GetLatestBlock", new Uint8Array(), HEIGHT_TIMEOUT_MS);
   const height = block && decodeMessage(block).get(1);
   if (typeof height !== "number") throw new Error(`${server} sent no block height`);
   return height;

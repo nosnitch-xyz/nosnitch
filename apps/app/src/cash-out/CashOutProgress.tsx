@@ -14,10 +14,9 @@ import {
 } from "./cash-out.ts";
 import { Panel } from "./Panel.tsx";
 import { PayOptions } from "./PayOptions.tsx";
-import { problemText, showUsdt, stageText } from "./texts.ts";
+import { problemText, SUPPORT_URL, showUsdt, stageText } from "./texts.ts";
 import { useSwapStatus } from "./useSwapStatus.ts";
 
-const SUPPORT_URL = "https://t.me/near_intents";
 const TRANSACTION_URL = "https://bscscan.com/tx/";
 const TRANSACTION_HASH = /^0x[\da-f]{64}$/i;
 
@@ -115,6 +114,8 @@ export function CashOutProgress({ cashOut }: Readonly<{ cashOut: CashOut }>) {
   const [problem, setProblem] = useState<string | null>(null);
   const stage = stageOf({ sent, status: swap?.status ?? null, isTooLate, isPaying });
   const { title, body } = stageText(stage, cashOut, swap);
+  const isLate = isTooLate && (stage === "too-late" || stage === "sent" || stage === "unconfirmed");
+  const needsHelp = isLate || stage === "failed" || stage === "unknown";
 
   const pay = async () => {
     setIsPaying(true);
@@ -151,9 +152,13 @@ export function CashOutProgress({ cashOut }: Readonly<{ cashOut: CashOut }>) {
           problem={problem}
         />
       )}
-      {(stage === "failed" || stage === "unknown") && (
+      {needsHelp && (
         <>
-          <CopyField id="deposit" label="Deposit address" value={quote.depositAddress} />
+          <CopyField
+            id="deposit"
+            label="Deposit address, only for support"
+            value={quote.depositAddress}
+          />
           <SmartLink href={SUPPORT_URL}>1Click’s support on Telegram</SmartLink>
         </>
       )}

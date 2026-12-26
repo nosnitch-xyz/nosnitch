@@ -4,7 +4,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 import { base58 } from "@scure/base";
-import { openQuote, previewSwap, quoteSwap, type Swap } from "./quote.ts";
+import { isBadPrice, openQuote, previewSwap, quoteSwap, type Swap } from "./quote.ts";
 // Answers of the live API to dry requests, captured on 26 December 2026.
 import previews from "./test-answers/previews.json" with { type: "json" };
 import example from "./test-answers/sdk-binding-quote.json" with { type: "json" };
@@ -82,9 +82,19 @@ test("accepts real previews in both directions", async () => {
     amountOut: 2_427_821n,
     minAmountOut: 2_403_542n,
     seconds: 150,
+    valueKept: 19.6282044387 / 19.98492,
   });
   replay(previews.cashOut);
   assert.equal((await previewSwap(cashOut)).amountOut, 80_578_937_872_637_960_186n);
+});
+
+test("tells a normal price from one with a fee for somebody else", async () => {
+  for (const each of ["pay", "cashOut"] as const) {
+    replay(previews[each]);
+    assert.equal(isBadPrice(await previewSwap(each === "pay" ? invoice : cashOut)), false);
+  }
+  // 945 of 999 dollars is what a real quote with the highest fee of 5% paid out.
+  assert.equal(isBadPrice({ valueKept: 945 / 999 }), true);
 });
 
 test("refuses a genuine preview of another request, and a changed price", async () => {
@@ -105,17 +115,19 @@ test("refuses a genuine preview of another request, and a changed price", async 
 test("returns a binding quote that can be stored and opened again", async () => {
   mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 27) });
   serve(bindingAnswer);
-  const { sendBefore, ...quote } = await quoteSwap(invoice, testKey);
+  const { sendBefore, refundStart, ...quote } = await quoteSwap(invoice, testKey);
   assert.deepEqual(quote, {
     ...invoice,
     amountOut: 5_931_560n,
     minAmountOut: 5_872_244n,
     seconds: 150,
+    valueKept: 5.92517170988 / 6.2376,
     depositAddress: EVM_DEPOSIT,
     stored: quote.stored,
   });
   // 30 minutes, minus the swap itself and the time to be mined
   assert.equal(sendBefore - Date.now(), 22.5 * MINUTE);
+  assert.equal(refundStart - Date.now(), 30 * MINUTE);
   assert.deepEqual(openQuote(quote.stored, testKey), quote);
   assert.equal(quote.stored, encodeURIComponent(quote.stored).replaceAll("%3A", ":"));
 

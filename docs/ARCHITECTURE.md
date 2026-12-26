@@ -106,18 +106,24 @@ Cloudflare refuses the payment page in countries that the 1Click terms exclude.
 Two rules decide what the page offers: never lose track of money that was sent, and never pay twice.
 
 - **Before paying:** any payout to the address since the invoice was made counts as its payment,
-  whatever the amount, because Zcash shows only ZEC. If the search fails, nobody can pay.
+  whatever the amount, because Zcash shows only ZEC. If the search fails, nobody can pay. The end of
+  the chain is the highest block that any light server reports, so one that is stuck hides nothing.
 - **Saving:** the signed quote is saved _before_ the wallet opens, so a closed tab does not lose a
   payment. A browser that cannot save cannot pay. The saved copy holds no name and no note, and its
-  signature is checked again on every read.
+  signature is checked again on every read. It belongs to the address, so a corrected invoice for the
+  same address finds the first payment.
 - **Declined in the wallet:** the next try uses the same quote. If the wallet sent the USDT after all,
   1Click returns the second transfer. A new deposit address would mean a second payment.
 - **No clear answer from the wallet:** the page watches 1Click from the moment the wallet opens, because
   some wallets send and never answer. There is no pay button until 15 minutes after the last moment
-  to send, and then only if 1Click reports no deposit.
+  to send, by the clock of our server. Then 1Click must report no deposit, and BNB Chain must not know
+  the transfer.
 - **A new quote after an old one:** only if 1Click reports no deposit to the old address, and that
   address holds no USDT.
 - **Two tabs:** a lock for each invoice lets only one of them open the wallet.
+- **Two browsers:** they cannot know of each other. The page warns before paying, because a payment
+  from another browser shows up only with its payout.
+- **A bad price:** the page refuses a quote that keeps less than 96% of the value. About 98% is normal.
 - **Paid:** 1Click reports success, and a payout of at least the signed minimum is in a block after the
   last one that was searched before paying. Only then does the page offer a receipt.
 - **Forgetting:** a payment can be removed from the browser only when it is final.

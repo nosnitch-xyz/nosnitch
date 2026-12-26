@@ -3,7 +3,7 @@ import type { Invoice } from "../lib/invoice-link.ts";
 import type { SwapStatus } from "../lib/one-click/index.ts";
 import { PaymentError, type Problem } from "./problem.ts";
 import { createReceipt } from "./receipt.ts";
-import { type SavedPayment, type SavedPayments, windowEnd } from "./saved-payment.ts";
+import { isOver, type SavedPayment } from "./saved-payment.ts";
 import type { Services } from "./services.ts";
 import type { Sent, State } from "./state.ts";
 
@@ -16,7 +16,6 @@ interface Context {
   receiver: Uint8Array;
   /** The wallet, if it is still connected. After a reload, 1Click's status alone has to do. */
   provider: Provider | undefined;
-  store: SavedPayments;
   services: Services;
   signal: AbortSignal;
   /** Does nothing after the signal. */
@@ -27,6 +26,11 @@ interface Context {
 export function hasDeposit(swap: SwapStatus): boolean {
   if (swap.status === "NOT_FOUND") return false;
   return swap.status !== "PENDING_DEPOSIT" || (swap.deposited ?? 0n) > 0n;
+}
+
+/** A deposit does not disappear, so an answer without it is older than one with it. */
+function newerOf(last: SwapStatus | null, answer: SwapStatus): SwapStatus {
+  return last && hasDeposit(last) && !hasDeposit(answer) ? last : answer;
 }
 
 /** Waits for the payout on Zcash. 1Click's word alone is not enough to call an invoice paid. */
@@ -57,11 +61,27 @@ async function showEnd(saved: SavedPayment, swap: SwapStatus, context: Context):
   else context.show({ step: "failed", saved });
 }
 
+/** Says whether BNB Chain has the transfer, or may still get it. */
+export async function mayStillArrive(
+  { hash, quote }: SavedPayment,
+  services: Services,
+): Promise<boolean> {
+  if (!hash) return false;
+  const found = await services.readTransfer(hash, quote.depositAddress).catch(() => null);
+  return !found || found.status === "not-mined" || found.status === "succeeded";
+}
+
 /** Says why the invoice can be paid again, or returns null while USDT may be on its way. */
-function whyPayAgain({ isLate, transfer }: Sent, swap: SwapStatus): Problem | null {
-  if (hasDeposit(swap)) return null;
+async function whyPayAgain(
+  { isLate, transfer, saved }: Sent,
+  swap: SwapStatus,
+  services: Services,
+): Promise<Problem | null> {
+  // 1Click made this address, so "not found" is a mistake and says nothing about a deposit.
+  if (swap.status === "NOT_FOUND" || hasDeposit(swap)) return null;
   if (transfer === "failed") return new PaymentError("transfer-failed");
-  return isLate && transfer !== "succeeded" ? new PaymentError("nothing-arrived") : null;
+  if (!isLate || (await mayStillArrive(saved, services))) return null;
+  return new PaymentError("nothing-arrived");
 }
 
 /** Shows how a payment goes on that may have been sent. Returns a problem if it can be paid again. */
@@ -69,7 +89,7 @@ export async function followPayment(
   saved: SavedPayment,
   context: Context,
 ): Promise<Problem | null> {
-  const { provider, store, services, signal, show } = context;
+  const { provider, services, signal, show } = context;
   const { depositAddress } = saved.quote;
   let state: Sent = {
     step: "sent",
@@ -95,9 +115,10 @@ export async function followPayment(
     );
 
   for (;;) {
-    const isLate = Date.now() > windowEnd(saved);
-    const swap = await services.swapStatus(depositAddress).catch(() => null);
+    const isLate = await isOver(saved, services.serverTime);
+    const answer = await services.swapStatus(depositAddress).catch(() => null);
     if (signal.aborted) return null;
+    const swap = answer && newerOf(state.swap, answer);
 
     isFinal = FINAL.has(swap?.status);
     update({ isLate, isStale: !swap, swap: swap ?? state.swap });
@@ -106,9 +127,7 @@ export async function followPayment(
       return null;
     }
 
-    const problem = swap && whyPayAgain(state, swap);
-    if (problem?.problem === "transfer-failed")
-      store.save({ ...saved, mayBeSent: false, hash: null });
+    const problem = swap && (await whyPayAgain(state, swap, services));
     if (problem) return problem;
     await services.pause(STATUS_POLL_MS, signal);
   }

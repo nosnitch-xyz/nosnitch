@@ -41,16 +41,25 @@ function describeWaiting({ saved, transfer }: Sent): Description {
       title: "Your wallet may have sent the USDT",
       text: (
         <Text>
-          It didn’t tell us. Look at the activity in your wallet. A transfer shows up here by
-          itself, so don’t pay again. If nothing was sent, {payAgain}.
+          It didn’t tell us. If it still asks you to confirm, decline it. Then look at the activity
+          in your wallet. A transfer shows up here by itself, so don’t pay again. If nothing was
+          sent, {payAgain}.
         </Text>
       ),
     };
   return {
-    title: transfer === "succeeded" ? "Your USDT has arrived at 1Click" : "Your USDT is on its way",
+    title:
+      transfer === "succeeded"
+        ? "Your USDT has arrived at 1Click"
+        : "Waiting for your USDT to arrive",
     text: (
       <>
-        <Text>Next, 1Click confirms the deposit. That usually takes less than a minute.</Text>
+        <Text>
+          {transfer === "succeeded"
+            ? "Next, 1Click confirms the deposit."
+            : "Your wallet accepted the transfer. Next, BNB Chain and 1Click confirm it."}{" "}
+          That usually takes less than a minute.
+        </Text>
         <CanClose />
       </>
     ),
@@ -175,11 +184,11 @@ export function describe(state: State, invoice: Invoice): Description {
       return describePaidBefore(state, invoice);
     case "unreadable":
       return {
-        title: "We can’t read the payment saved in this browser",
+        title: "This browser already saved a payment for this address",
         text: (
           <Text>
-            You may have paid this invoice already, so you can’t pay it here again. Look at the
-            activity in your wallet. If no USDT was sent, ask for a new invoice.
+            It doesn’t fit this link, so you may have paid already and can’t pay here again. Look at
+            the activity in your wallet. If no USDT was sent, ask for an invoice with a new address.
           </Text>
         ),
       };

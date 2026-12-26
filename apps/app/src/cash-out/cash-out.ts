@@ -73,7 +73,7 @@ function save({ quote, sendBefore, sent }: CashOut): void {
 export async function startCashOut(swap: Swap): Promise<void> {
   const { sendBefore, ...quote } = await quoteSwap(swap);
   // Another tab may have started one in the meantime. That one may already receive money.
-  if (!readCashOut(getSaved())) save({ quote, sendBefore, sent: "no" });
+  if (getSaved() === null) save({ quote, sendBefore, sent: "no" });
 }
 
 /** Stops following the cash-out. Only for one that is finished, or that got no ZEC. */

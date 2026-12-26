@@ -1,9 +1,9 @@
 import type { HistoryPayout } from "@nosnitch/zcash";
 import { type Provider, WalletError } from "../lib/bnb-chain/index.ts";
-import type { Price, Swap } from "../lib/one-click/index.ts";
-import { hasDeposit, STATUS_POLL_MS } from "./follow.ts";
+import { isBadPrice, type Price, type Swap } from "../lib/one-click/index.ts";
+import { hasDeposit, mayStillArrive, STATUS_POLL_MS } from "./follow.ts";
 import { PaymentError } from "./problem.ts";
-import { canStillSend, type SavedPayment, type SavedPayments, windowEnd } from "./saved-payment.ts";
+import { canStillSend, isOver, type SavedPayment, type SavedPayments } from "./saved-payment.ts";
 import type { Services } from "./services.ts";
 
 interface Order {
@@ -33,7 +33,8 @@ async function hasArrived(
     services.swapStatus(depositAddress),
     services.usdtBalance(provider, depositAddress),
   ]);
-  if (hasDeposit(swap)) {
+  // 1Click made this address, so "not found" is a mistake and does not rule a deposit out.
+  if (hasDeposit(swap) || (earlier.mayBeSent && swap.status === "NOT_FOUND")) {
     store.save({ ...earlier, mayBeSent: true });
     return true;
   }
@@ -41,13 +42,13 @@ async function hasArrived(
   return false;
 }
 
-/** Waits until 1Click sees the USDT, or it is too late for it. */
+/** Waits until 1Click sees the USDT, or it is too late to confirm. */
 async function waitForDeposit(
   payment: SavedPayment,
   services: Services,
   signal: AbortSignal,
 ): Promise<null> {
-  while (!signal.aborted && Date.now() <= windowEnd(payment)) {
+  while (!signal.aborted && Date.now() < payment.sendBefore) {
     await services.pause(STATUS_POLL_MS, signal);
     const swap = await services.swapStatus(payment.quote.depositAddress).catch(() => null);
     if (swap && hasDeposit(swap)) break;
@@ -83,7 +84,10 @@ export async function sendPayment(order: Order): Promise<void> {
   const { swap, price, store, services } = order;
   const earlier = store.load();
   if (earlier === "unreadable") return;
-  if (earlier?.mayBeSent && Date.now() <= windowEnd(earlier)) return;
+  if (earlier?.mayBeSent) {
+    const isWaiting = !(await isOver(earlier, services.serverTime));
+    if (isWaiting || (await mayStillArrive(earlier, services))) return;
+  }
   if (earlier && (await hasArrived(earlier, order))) return;
 
   const { fitting, to } = await order.search();
@@ -93,8 +97,9 @@ export async function sendPayment(order: Order): Promise<void> {
   // After a decline the same quote is used again. If the wallet did send the first time after all,
   // 1Click refunds the second transfer to the same address, but would swap one to another address.
   if (!earlier || !canStillSend(earlier, swap.refundTo)) {
-    const { sendBefore, ...quote } = await services.quoteSwap(swap);
-    store.save({ quote, sendBefore, searchedTo: to, mayBeSent: false, hash: null });
+    const { sendBefore, refundStart, ...quote } = await services.quoteSwap(swap);
+    if (isBadPrice(quote)) throw new PaymentError("bad-price");
+    store.save({ quote, sendBefore, refundStart, searchedTo: to, mayBeSent: false, hash: null });
     if (isMuchWorse(quote.amountOut, price.amountOut)) throw new PaymentError("price-changed");
   }
 

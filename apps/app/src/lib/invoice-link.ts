@@ -1,4 +1,4 @@
-import { parseAddress } from "@nosnitch/zcash";
+import { orchardAddress, parseAddress } from "@nosnitch/zcash";
 import { readFields, writeFields } from "./link-fields.ts";
 
 /**
@@ -51,6 +51,14 @@ export function addressError(text: string): string | null {
   return null;
 }
 
+/** Our page writes only such addresses. In a longer one, 1Click could pay a part that we do not check. */
+function isOrchardOnly(text: string): boolean {
+  const address = parseAddress(text);
+  return (
+    address?.kind === "shielded" && !!address.orchard && text === orchardAddress(address.orchard)
+  );
+}
+
 /** Says what is wrong with an amount of USDT, or returns null if it is fine. */
 export function amountError(text: string): string | null {
   if (!AMOUNT.test(text)) return "Enter an amount with at most 2 decimals, like 1250.50.";
@@ -67,7 +75,7 @@ export function decodeInvoice(fragment: string): Invoice | null {
   const isValid =
     fields.length === 5 &&
     TIMESTAMP.test(created) &&
-    addressError(address) === null &&
+    isOrchardOnly(address) &&
     amountError(amount) === null &&
     from.length <= MAX_FROM_LENGTH &&
     note.length <= MAX_NOTE_LENGTH &&

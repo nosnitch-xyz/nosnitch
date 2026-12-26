@@ -63,7 +63,7 @@ test("refuses a malformed address or amount before asking the wallet", async () 
 test("does not call a transfer unsent when the wallet's answer is unclear", async () => {
   const cases = [
     [fail(4001), "refused"],
-    [fail(-32002), "busy"],
+    [fail(-32002), "unconfirmed"],
     [fail(-32603), "unconfirmed"],
     [() => null, "unconfirmed"],
   ] as const;

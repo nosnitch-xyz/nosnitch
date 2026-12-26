@@ -1,5 +1,5 @@
 import { mock } from "node:test";
-import type { HistoryPayout } from "@nosnitch/zcash";
+import { type HistoryPayout, orchardAddress, parseAddress } from "@nosnitch/zcash";
 import vectors from "../../../../packages/zcash/src/test-vectors/unified-address.json" with {
   type: "json",
 };
@@ -17,11 +17,15 @@ export const HASH = `0x${"ab".repeat(32)}`;
 export const REFUND_TX = `0x${"cd".repeat(32)}`;
 export const USDT = 10n ** 18n;
 export const MIN_ZATOSHI = 2_400_000n;
-const [vector, otherVector] = vectors;
-if (!vector || !otherVector) throw new Error("No test vectors");
+/** The nth test address, as our invoice page writes it. */
+function testAddress(nth: number): string {
+  const address = parseAddress(vectors[nth]?.address ?? "");
+  if (address?.kind !== "shielded" || !address.orchard) throw new Error("Not an Orchard address");
+  return orchardAddress(address.orchard);
+}
 
 export const invoice: Invoice = {
-  address: vector.address,
+  address: testAddress(0),
   amount: "20",
   created: NOW / 1000 - 3600,
   from: "Ana",
@@ -30,7 +34,7 @@ export const invoice: Invoice = {
 
 export const PAYOUT = { zatoshi: 2_427_000n, height: 3_700_004, time: NOW / 1000 + 300 };
 
-export const otherAddress = otherVector.address;
+export const otherAddress = testAddress(1);
 
 type Known = Exclude<SwapStatus, { status: "NOT_FOUND" }>;
 
@@ -64,11 +68,15 @@ export class FakeWorld {
   swapStatus = () => Promise.resolve(swap("PENDING_DEPOSIT"));
   sendUsdt: (to: string) => Promise<string> = () => Promise.resolve(HASH);
   watchTransfer: Services["watchTransfer"] = never;
+  /** What BNB Chain says about the transfer of the USDT. */
+  transfer: "succeeded" | "not-mined" | "not-found" = "succeeded";
+  serverTime = () => Promise.resolve(Date.now());
   isSanctioned = () => Promise.resolve(false);
   payouts: HistoryPayout[] = [];
   height: number | null = 3_700_000;
   balances = new Map([[PAYER, 100n * USDT]]);
   amountOut = 2_420_000n;
+  valueKept = 0.98;
   storage: "works" | "is blocked" | "is full" | "drops writes" = "works";
   /** Whether tabs hear about changes that another tab makes. */
   isHeard = true;
@@ -139,11 +147,17 @@ export class FakeWorld {
       amountOut: this.amountOut,
       minAmountOut: MIN_ZATOSHI,
       seconds: 150,
+      valueKept: this.valueKept,
       depositAddress: deposit(number),
       stored: `signed-${String(number)}`,
     };
     this.#quotes.set(quote.stored, quote);
-    return Promise.resolve({ ...quote, sendBefore: Date.now() + 22 * MINUTE });
+    const now = Date.now();
+    return Promise.resolve({
+      ...quote,
+      sendBefore: now + 22 * MINUTE,
+      refundStart: now + 30 * MINUTE,
+    });
   };
 
   #storage(tab: object) {
@@ -186,19 +200,13 @@ export class FakeWorld {
         this.sent.push(to);
         return hash;
       },
-      readTransfer: (hash, to) =>
-        Promise.resolve(
-          hash === REFUND_TX
-            ? { status: "unrelated", block: 1, time: 1 }
-            : {
-                status: "succeeded",
-                from: PAYER,
-                to,
-                amount: hash === HASH ? 20n * USDT : USDT,
-                block: 1,
-                time: 1,
-              },
-        ),
+      readTransfer: (hash, to) => {
+        const block = { block: 1, time: 1 };
+        if (hash === REFUND_TX) return Promise.resolve({ status: "unrelated", ...block });
+        if (this.transfer !== "succeeded") return Promise.resolve({ status: this.transfer });
+        const amount = hash === HASH ? 20n * USDT : USDT;
+        return Promise.resolve({ status: "succeeded", from: PAYER, to, amount, ...block });
+      },
       watchTransfer: (...parameters) => this.watchTransfer(...parameters),
       previewSwap: () => {
         this.log.push("preview");
@@ -206,12 +214,14 @@ export class FakeWorld {
           amountOut: this.amountOut,
           minAmountOut: MIN_ZATOSHI,
           seconds: 150,
+          valueKept: this.valueKept,
         });
       },
       quoteSwap: this.#quote,
       // Like a real signature: only text that 1Click made opens.
       openQuote: (stored) => this.#quotes.get(stored) ?? null,
       swapStatus: () => this.swapStatus(),
+      serverTime: () => this.serverTime(),
       searchPayouts: () => Promise.resolve({ payouts: this.payouts, to: this.height }),
       storage: () => this.#storage(tab),
       onStorageChange: (_key, listener) => {

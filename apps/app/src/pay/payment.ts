@@ -1,10 +1,10 @@
 import { type HistoryPayout, parseAddress } from "@nosnitch/zcash";
 import { formatUsdt, type Provider, parseUsdt, WalletError } from "../lib/bnb-chain/index.ts";
 import type { Invoice } from "../lib/invoice-link.ts";
-import type { Price, Swap } from "../lib/one-click/index.ts";
+import { isBadPrice, type Price, type Swap } from "../lib/one-click/index.ts";
 import { followPayment } from "./follow.ts";
 import { PaymentError, type Problem, toProblem } from "./problem.ts";
-import { canStillSend, type SavedPayment, SavedPayments, windowEnd } from "./saved-payment.ts";
+import { canStillSend, type SavedPayment, SavedPayments } from "./saved-payment.ts";
 import { sendPayment } from "./send.ts";
 import { services as realServices, type Search, type Services } from "./services.ts";
 import type { State, Unpaid, WalletState } from "./state.ts";
@@ -13,7 +13,13 @@ import type { State, Unpaid, WalletState } from "./state.ts";
 const CLOCK_MARGIN_S = 15 * 60;
 const NO_WALLET: WalletState = { status: "none" };
 /** After these problems the page checks the wallet again before it shows the pay button. */
-const NEEDS_NEW_CHECK = new Set(["wrong-account", "wrong-chain", "deposit-found", "other-tab"]);
+const NEEDS_NEW_CHECK = new Set([
+  "wrong-account",
+  "wrong-chain",
+  "deposit-found",
+  "other-tab",
+  "bad-price",
+]);
 
 interface ConnectedWallet {
   provider: Provider;
@@ -87,11 +93,7 @@ export class Payment {
       this.#begin();
       this.#set({ step: "unreadable" });
     } else if (saved?.mayBeSent) void this.#follow(saved);
-    else {
-      // The wallet declined this one, and it is too late to use it. Nothing here is needed any more.
-      if (saved && Date.now() > windowEnd(saved)) this.#store.remove();
-      void this.#offer(problem);
-    }
+    else void this.#offer(problem);
   }
 
   /** Connects a wallet, or the same one again after a problem. */
@@ -219,16 +221,18 @@ export class Payment {
         throw new PaymentError("list-unclear");
       });
       if (isListed) throw new PaymentError("listed");
-      if (signal.aborted) return;
-      const [balance, price] = await Promise.all([
-        this.#services.usdtBalance(provider, account),
-        this.#openOffer(account) ?? this.#services.previewSwap(this.#swap(account)),
-      ]);
+      signal.throwIfAborted();
+      const balance = await this.#services.usdtBalance(provider, account);
       if (balance < this.#amount)
         throw new PaymentError(
           "too-little-usdt",
           `This account has ${formatUsdt(balance)} USDT on BNB Chain, and the invoice needs ${this.#invoice.amount}. Add USDT or switch to another account.`,
         );
+      signal.throwIfAborted();
+      // 1Click learns the account here, so accounts that cannot pay do not get this far.
+      const price =
+        this.#openOffer(account) ?? (await this.#services.previewSwap(this.#swap(account)));
+      if (isBadPrice(price)) throw new PaymentError("bad-price");
       wallet = { status: "ready", account, price };
     } catch (error) {
       problem = toProblem(error);
@@ -242,14 +246,16 @@ export class Payment {
       invoice: this.#invoice,
       receiver: this.#receiver,
       provider: this.#wallet?.provider,
-      store: this.#store,
       services: this.#services,
       signal,
       show: (state) => {
         if (!signal.aborted) this.#set(state);
       },
     });
-    if (problem && !signal.aborted) await this.#offer(problem);
+    if (!problem || signal.aborted) return;
+    if (problem.problem === "transfer-failed")
+      this.#store.save({ ...saved, mayBeSent: false, hash: null });
+    await this.#offer(problem);
   }
 
   #accountChanged(account: string | null): void {

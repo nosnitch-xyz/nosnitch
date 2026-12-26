@@ -42,9 +42,15 @@ async function payoutsInRange(from: number, to: number): Promise<MinedPayout[]> 
   });
 }
 
-/** Returns the height of the newest Zcash block. */
-export function chainHeight(): Promise<number> {
-  return fromAnyServer(latestHeight);
+/**
+ * Returns the height of the newest Zcash block. The highest answer counts, because a server that is
+ * stuck would hide the payouts after its last block.
+ */
+export async function chainHeight(): Promise<number> {
+  const answers = await Promise.allSettled(SERVERS.map(latestHeight));
+  const heights = answers.flatMap((answer) => (answer.status === "fulfilled" ? answer.value : []));
+  if (heights.length === 0) throw new Error("No Zcash light server gave its height");
+  return Math.max(...heights);
 }
 
 /** Returns every readable bridge payout between two heights, both included, oldest first. */

@@ -10,6 +10,7 @@ import {
   watchTransfer,
   watchWallet,
 } from "../lib/bnb-chain/index.ts";
+import { serverTime } from "../lib/clock.ts";
 import {
   openQuote,
   previewSwap,
@@ -93,6 +94,7 @@ export const services = {
   quoteSwap: (swap: Swap) => quoteSwap(swap),
   openQuote: (stored: string) => openQuote(stored),
   swapStatus,
+  serverTime,
   searchPayouts,
   // Blocked storage throws when it is read, so this happens late.
   storage: (): Pick<Storage, "getItem" | "setItem" | "removeItem"> => localStorage,
