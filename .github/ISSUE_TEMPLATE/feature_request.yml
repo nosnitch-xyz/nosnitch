@@ -1,5 +1,6 @@
 name: Feature request
 description: Propose a feature or an improvement
+type: Feature
 labels: ["status/needs-triage"]
 body:
   - type: textarea

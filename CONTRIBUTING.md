@@ -3,10 +3,8 @@
 This repo follows the [team rules](https://github.com/resnitch/rules): every change starts with an
 issue, lives on a `<type>/<issue>-<slug>` branch, and lands on `main` through a squash-merged PR.
 
-What differs here, because the repo belongs to a personal account:
-
-- `CODEOWNERS` names a person, not a team.
-- GitHub issue types do not exist, so the issue templates do not set one.
+GitHub cannot enforce the ruleset for `main` while this repo is private on the Free plan. Until it is
+public, do not push to `main` even though GitHub lets you.
 
 ## Setup
 
