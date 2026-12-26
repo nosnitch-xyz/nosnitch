@@ -149,15 +149,21 @@ blocks any script that tries to send data elsewhere.
 
 ## What is verified
 
-| Claim                                      | Checked by                                                                                                     |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| The list of transactions is complete       | The server's final status. A cut-off answer is an error                                                        |
-| A payout is real                           | Its note commitment. _Not implemented yet_, see [issue 15](https://github.com/nosnitch-xyz/nosnitch/issues/15) |
-| The deposit address belongs to the invoice | 1Click's signature on the quote                                                                                |
-| The payer is not sanctioned                | The sanctions contract on BNB Chain. No answer means no payment                                                |
+| Claim                                      | Checked by                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| The list of transactions is complete       | The server's final status. A cut-off answer is an error                                         |
+| A payout is real                           | Its receiver and amount reproduce the note commitment, which every Zcash node verifies          |
+| The receiver can find the payout           | Its one-time key and note format follow the protocol, so the receiver's wallet accepts the note |
+| The deposit address belongs to the invoice | 1Click's signature on the quote                                                                 |
+| The payer is not sanctioned                | The sanctions contract on BNB Chain. No answer means no payment                                 |
 
-Until issue 15 is done, someone could add a made-up payout to the history. Receipts are not built
-before that.
+An output that fails one of the payout checks is skipped, so nobody can add a made-up payout or stop
+the job with a bad one. A note format we do not know is skipped too, because no wallet accepts it
+either. Only a network upgrade can change that: after one we do not know, an unknown format stops the
+job.
+
+The sender is not verified. Anyone can pay an address with the same public key, in a transaction that
+touches the bridge's address, and that payout is listed as well. It is real and just as public.
 
 The light servers are trusted to list every transaction. NoSnitch does not verify the chain itself.
 
