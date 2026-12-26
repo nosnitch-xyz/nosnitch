@@ -1,0 +1,2 @@
+#!/bin/sh
+exec trufflehog git file://. --since-commit HEAD --no-verification --no-update --fail
