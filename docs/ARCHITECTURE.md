@@ -112,18 +112,43 @@ sequenceDiagram
 | `REFUNDED`                       | Not paid, and the USDT is back in the payer's wallet |
 | `FAILED`                         | Not paid, with the deposit address for support       |
 
-### Receipt (planned)
+### Receipt
 
-A receipt is also a link. The payer's browser makes it after the payment, and it holds three pieces of
-evidence that any browser can check:
+A receipt is also a link. The payer's browser makes it after the payment. It holds the invoice, the
+signed quote, the hash of the BNB Chain transaction, and the height of the Zcash block. The reader's
+browser checks three facts, and only all three together mean "paid":
 
-1. **1Click's signed quote** ties the deposit address to the invoice's ZEC address. Changing an
-   address or an amount breaks the signature.
-2. **The BNB Chain transaction** shows that the USDT reached that deposit address.
-3. **The Zcash payout** shows that the ZEC reached the invoice's address.
+| Check            | Passes if                                                                                                   | Stops                                                          |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1Click signed it | The signature fits a swap of USDT to ZEC with the invoice's address and amount                              | A made-up or changed quote, a smaller amount, another receiver |
+| The USDT arrived | The transaction sent at least the quoted USDT to the quote's deposit address, and not before the invoice    | A quote nobody paid, and someone else's transaction            |
+| The ZEC arrived  | That block has a verified payout of at least the promised ZEC to the invoice's address, at a time that fits | A refunded swap, and an older or later payout to the address   |
 
-The reader relies on two public chains and one signature, not on us or on whoever sent the receipt.
-No viewing key is involved.
+- **Times:** the payout may be 15 minutes before the USDT, because its time is estimated from nearby
+  blocks, and up to a day after it. The USDT may be a day before the invoice, because that date comes
+  from a clock that can be wrong.
+- **Sender:** anyone may pay. The page says so if the USDT came from another wallet than the refund
+  address in the quote, and shows the wallet that paid.
+- **No answer is not a failure.** If a server is down, the page says that it could not finish, and
+  offers to try again.
+- **What the servers learn:** the two BNB Chain servers see the transaction hash. The light server
+  must not learn which payout is meant, so the chain is cut into fixed parts of 250 blocks, about 20
+  payouts each, and the browser reads the whole part. The newest part is read together with the one
+  before it. Everyone with a payout in the same part asks the same question.
+
+A receipt does not prove:
+
+- **Who the people are**, or whose address it is. The name, the note, and the date of the invoice are
+  not signed, so whoever makes the link can change them.
+- **That it is a separate payment.** Two receipts can show the same transaction. No signature ties
+  the payout to the transfer either: if an address is used again, one payout can appear in the
+  receipts of two payments when 1Click refunded one of them. A new address for each invoice prevents
+  that.
+- **That the public servers are honest.** After an hour or two, only one BNB Chain server still has
+  the result of a transaction. The page links to two public explorers for a second opinion.
+
+A receipt stays valid as long as 1Click keeps its signing key and format. A printed copy proves
+nothing by itself, so it contains the link.
 
 ### Cash-out
 
