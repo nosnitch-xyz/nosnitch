@@ -23,7 +23,7 @@ Do these steps in order.
 4. **Cloudflare:** change the encryption mode to **Full (strict)**.
 
 The sites work right away. Snitch Check says that it could not load the past payouts until the first
-run of `history` ends, which takes about 5 minutes.
+run of `history` ends, which takes 5 to 20 minutes, depending on the processor.
 
 ### Coolify
 
@@ -84,6 +84,18 @@ to be undone.
 
 A deployment also starts `history` again. It continues from the file in the volume, which takes
 seconds.
+
+### Without Coolify
+
+The same files work with Docker alone. From a checkout, with `server` as the SSH name:
+
+```sh
+git archive main | ssh server 'mkdir -p /srv/nosnitch && tar x -C /srv/nosnitch'
+ssh server 'cd /srv/nosnitch && docker compose up -d --build'
+```
+
+Before Coolify takes over, stop this one with `docker compose down`, because both use the same port.
+Its volume starts empty.
 
 ## The history job
 
