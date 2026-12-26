@@ -44,5 +44,20 @@ takes a few minutes. Later runs only add new blocks.
 pnpm history    # writes apps/app/public/history.bin
 ```
 
+To run everything as in production, with the security headers and the hourly job, you only need Docker:
+
+```sh
+docker compose up --build
+```
+
+The landing page is at <http://localhost:4190> and the app at <http://app.localhost:4190>. The payout
+history appears after the job's first run.
+
+## Deploy
+
+Coolify deploys every merge to `main`. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) explains the setup.
+
+## More
+
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, who sees what, and why.
 See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a PR.

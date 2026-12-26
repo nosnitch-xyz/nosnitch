@@ -1,0 +1,27 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      # Only nginx on the host can reach it.
+      - "127.0.0.1:4190:8080"
+    volumes:
+      - history:/srv/history:ro
+    restart: unless-stopped
+
+  history:
+    build:
+      context: .
+      target: history
+    volumes:
+      # The folder that apps/history/src/main.ts writes to.
+      - history:/app/apps/app/public
+    # Forwards the stop signal, which the shell loop would ignore as process 1.
+    init: true
+    # Protects the other sites on the server. The first run needs the most, about 250 MB.
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  history:
