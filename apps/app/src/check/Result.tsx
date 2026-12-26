@@ -7,8 +7,8 @@ import {
 } from "@nosnitch/zcash";
 import { Button, Column, Feedback, Heading, Text } from "@once-ui-system/core";
 import { useMemo, useState } from "react";
+import { Exposed } from "../Evidence.tsx";
 import { formatCount, formatZec } from "../format.ts";
-import { Exposed } from "./Evidence.tsx";
 import { PayoutList } from "./PayoutList.tsx";
 
 const PREVIEW_LENGTH = 10;

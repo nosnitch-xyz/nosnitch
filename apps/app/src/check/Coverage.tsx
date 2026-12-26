@@ -1,7 +1,7 @@
 import { type History, latestPayouts } from "@nosnitch/zcash";
 import { Feedback, Text } from "@once-ui-system/core";
 import { formatTime } from "../format.ts";
-import type { HistoryState } from "./useHistory.ts";
+import type { HistoryState } from "../useHistory.ts";
 
 type CoverageProps = Readonly<{
   history: History;
