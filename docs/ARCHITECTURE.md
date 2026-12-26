@@ -145,8 +145,8 @@ publishes it.
 does not connect it to the others. A client who knows one does not see the others, the balance, or
 where the ZEC goes next. Invoices paid from the same wallet can still be linked through that wallet.
 
-_Planned:_ a Content Security Policy limits the pages to the services in this document, so the browser
-blocks any script that tries to send data elsewhere.
+A Content Security Policy limits the pages to the services in this document, so the browser blocks any
+script that tries to send data elsewhere.
 
 ## What is verified
 
