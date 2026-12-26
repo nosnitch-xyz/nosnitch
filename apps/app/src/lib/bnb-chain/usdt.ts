@@ -63,8 +63,9 @@ export async function sendUsdt(
   const transaction = { ...call, value: "0x0", chainId: BNB_CHAIN_ID };
   const hash = await askWallet(provider, "eth_sendTransaction", [transaction]).catch(
     (error: unknown) => {
-      const isUnclear = error instanceof WalletError && error.problem === "failed";
-      throw isUnclear ? new WalletError("unconfirmed", { cause: error }) : error;
+      // Every other code can also come from a server that did pass the transfer on.
+      const wasRefused = error instanceof WalletError && error.problem === "refused";
+      throw wasRefused ? error : new WalletError("unconfirmed", { cause: error });
     },
   );
   if (!isHash(hash)) throw new WalletError("unconfirmed");

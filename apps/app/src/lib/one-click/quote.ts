@@ -18,6 +18,8 @@ export interface Price {
   minAmountOut: bigint;
   /** Estimated time from the confirmed deposit to the payout. */
   seconds: number;
+  /** The value of the payout as a share of the deposit's value, both in US dollars by 1Click. */
+  valueKept: number;
 }
 
 export interface Quote extends Swap, Price {
@@ -29,6 +31,8 @@ export interface Quote extends Swap, Price {
 export interface FreshQuote extends Quote {
   /** Do not send after this time, in milliseconds since 1970 on this device's clock. */
   sendBefore: number;
+  /** When 1Click starts to send a deposit back, in milliseconds since 1970 on its own clock. */
+  refundStart: number;
 }
 
 const ASSETS = {
@@ -92,11 +96,21 @@ async function requestQuote({ from, amount, recipient, refundTo }: Swap, dry: bo
   return { request, quote, signature: signature.replace("ed25519:", ""), timestamp, raw };
 }
 
-function readPrice({ amountOut, minAmountOut, timeEstimate }: Record<string, unknown>): Price {
+function readPrice(quote: Record<string, unknown>): Price {
+  const { amountOut, minAmountOut, timeEstimate, amountInUsd, amountOutUsd } = quote;
   const seconds = Number(timeEstimate);
-  if (!Number.isFinite(seconds))
-    throw new OneClickError("unexpected", `Not a duration: ${String(timeEstimate)}`);
-  return { amountOut: toUnits(amountOut), minAmountOut: toUnits(minAmountOut), seconds };
+  const valueKept = Number(amountOutUsd) / Number(amountInUsd);
+  if (!Number.isFinite(seconds) || !Number.isFinite(valueKept))
+    throw new OneClickError("unexpected", `Not a price: ${JSON.stringify(quote)}`);
+  return { amountOut: toUnits(amountOut), minAmountOut: toUnits(minAmountOut), seconds, valueKept };
+}
+
+/**
+ * Says whether a price is much worse than usual. Swaps of 20 USDT and more keep about 98% of their
+ * value. Whoever asks for a quote can add a fee for themselves, and 1Click does not sign that part.
+ */
+export function isBadPrice({ valueKept }: Pick<Price, "valueKept">): boolean {
+  return valueKept < 0.96;
 }
 
 function isDepositAddress(from: Swap["from"], address: string): boolean {
@@ -167,5 +181,5 @@ export async function quoteSwap(swap: Swap, publicKey = ONE_CLICK_KEY): Promise<
   // Counted from 1Click's clock, because this device's clock can be wrong.
   const timeLeft = refundStart - Date.parse(timestamp);
   const sendBefore = Date.now() + timeLeft - opened.seconds * 1000 - MINING_MS;
-  return { ...opened, sendBefore };
+  return { ...opened, sendBefore, refundStart };
 }

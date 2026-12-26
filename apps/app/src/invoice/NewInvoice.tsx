@@ -1,7 +1,8 @@
 import { orchardAddress, parseAddress } from "@nosnitch/zcash";
 import { Button, Column, Input } from "@once-ui-system/core";
-import { type SubmitEvent, useMemo, useState } from "react";
+import { type SubmitEvent, useEffect, useMemo, useRef, useState } from "react";
 import { formatCount } from "../format.ts";
+import { serverTime } from "../lib/clock.ts";
 import {
   addressError,
   amountError,
@@ -20,11 +21,29 @@ import { InvoiceLink } from "./InvoiceLink.tsx";
 
 const EMPTY = { address: "", amount: "", from: "", note: "" };
 
+/**
+ * How far this device's clock is ahead, in milliseconds. Payouts from before the invoice do not pay
+ * it, so with a fast clock a paid invoice would look unpaid.
+ */
+function useClockError() {
+  const error = useRef(0);
+  useEffect(() => {
+    serverTime().then(
+      (time) => {
+        error.current = Date.now() - time;
+      },
+      () => undefined, // without an answer, this device's clock has to do
+    );
+  }, []);
+  return error;
+}
+
 export default function NewInvoice() {
   const [text, setText] = useState(EMPTY);
   const [wasSubmitted, setWasSubmitted] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const { state, retry } = useHistory();
+  const clockError = useClockError();
 
   const address = text.address.trim();
   // Many phone keyboards offer only a comma. With at most 2 decimals it can't be a thousands separator.
@@ -56,7 +75,7 @@ export default function NewInvoice() {
         // 1Click publishes the whole address. Another part of it could link this invoice to others.
         address: orchardAddress(orchard),
         amount,
-        created: Math.floor(Date.now() / 1000),
+        created: Math.floor((Date.now() - clockError.current) / 1000),
         from: text.from.trim(),
         note: text.note.trim(),
       });

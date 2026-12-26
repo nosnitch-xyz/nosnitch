@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32 } from "node:zlib";
+import { orchardAddress, parseAddress } from "@nosnitch/zcash";
 import vectors from "../../../../packages/zcash/src/test-vectors/unified-address.json" with {
   type: "json",
 };
@@ -15,7 +16,9 @@ import {
   removeHidden,
 } from "./invoice-link.ts";
 
-const [address = "", longAddress = "", noOrchard = ""] = vectors.map((vector) => vector.address);
+const [walletAddress = "", , noOrchard = ""] = vectors.map((vector) => vector.address);
+const parsed = parseAddress(walletAddress);
+const address = parsed?.kind === "shielded" && parsed.orchard ? orchardAddress(parsed.orchard) : "";
 const invoice: Invoice = {
   address,
   amount: "1250.50",
@@ -45,7 +48,7 @@ test("reads back what it wrote", () => {
     { ...invoice, from: "", note: "" },
     { ...invoice, from: "Büro Šimić", note: "ロゴ制作 – תשלום 👩🏽‍💻 می‌خواهم" },
     {
-      address: longAddress,
+      address,
       amount: "100000.00",
       created: 9_999_999_999,
       from: "語".repeat(MAX_FROM_LENGTH),
@@ -97,6 +100,7 @@ test("rejects a made-up link with fields that are not valid", () => {
     { amount: "0050" },
     { amount: "٥٠" },
     { address: noOrchard },
+    { address: walletAddress }, // 1Click could pay another part of it than the one we look at
     { address: "t1KfwsnwJeNRVjQGBDZhwKskpQbih2qx5Ua" },
     { address: ` ${address}` },
     { address: address.slice(0, -1) },
@@ -129,7 +133,7 @@ test("removes hidden characters", () => {
 });
 
 test("says why an address or amount is refused", () => {
-  assert.equal(addressError(address), null);
+  for (const each of [address, walletAddress]) assert.equal(addressError(each), null);
   assert.match(addressError("t1KfwsnwJeNRVjQGBDZhwKskpQbih2qx5Ua") ?? "", /transparent/);
   assert.match(addressError(noOrchard) ?? "", /Orchard/);
   assert.match(addressError("u1nope") ?? "", /valid/);

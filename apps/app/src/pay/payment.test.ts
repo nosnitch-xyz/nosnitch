@@ -123,6 +123,7 @@ test("needs an account that is not listed and has enough USDT", async () => {
   world.balances.set(PAYER, 20n * USDT - 1n);
   await tab.connect();
   assert.deepEqual([tab.step, tab.problem], ["unpaid/blocked", "too-little-usdt"]);
+  assert.deepEqual(world.log, [], "1Click must not hear of an account that cannot pay");
   await tab.pay();
   assert.equal(world.sent.length, 0);
 });
@@ -181,6 +182,19 @@ test("goes on after a reload at every step", async () => {
   assert.equal(await reload(), "refunded");
   world.swapStatus = () => Promise.resolve(swap("FAILED"));
   assert.equal(await reload(), "failed");
+});
+
+test("sends nothing at a price that somebody takes a fee from", async () => {
+  world.valueKept = 0.95;
+  const tab = await world.open();
+  await tab.connect();
+  assert.deepEqual([tab.step, tab.problem], ["unpaid/blocked", "bad-price"]);
+  world.valueKept = 0.98;
+  await tab.connect();
+  world.valueKept = 0.95;
+  await tab.pay();
+  assert.deepEqual([tab.step, tab.problem], ["unpaid/blocked", "bad-price"]);
+  assert.deepEqual([world.sent.length, world.stored.size], [0, 0]);
 });
 
 test("sends nothing at a much worse price than the page showed", async () => {

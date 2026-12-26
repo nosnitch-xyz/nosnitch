@@ -8,6 +8,8 @@ const MESSAGES = {
   "too-little-usdt": "This account doesn’t have enough USDT on BNB Chain.",
   "price-changed":
     "The exchange rate just changed, so nothing was sent. Check the new amount of ZEC, then pay.",
+  "bad-price":
+    "1Click’s exchange rate is much worse than usual right now, so nothing was sent. Try again later.",
   expired: "The offer ran out before your wallet opened, so nothing was sent. Try again.",
   "not-saved":
     "This browser couldn’t save the payment, so nothing was sent. Without a saved copy, a closed tab could lose track of your money.",

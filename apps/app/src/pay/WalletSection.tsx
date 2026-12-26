@@ -57,10 +57,16 @@ function ChooseWallet({ connect }: Readonly<{ connect: (wallet: Wallet) => () =>
 function Offer({ price, amount }: Readonly<{ price: Price; amount: string }>) {
   const minutes = Math.ceil(price.seconds / 60);
   return (
-    <Text>
-      You pay {amount} USDT, and about {formatZec(price.amountOut)} arrives, usually within{" "}
-      {minutes} minutes. 1Click’s fees are included. Your wallet adds a small network fee in BNB.
-    </Text>
+    <>
+      <Text>
+        You pay {amount} USDT, and about {formatZec(price.amountOut)} arrives, usually within{" "}
+        {minutes} minutes. 1Click’s fees are included. Your wallet adds a small network fee in BNB.
+      </Text>
+      <Text>
+        Did you or someone else already pay in another browser? Then don’t pay again. It can take 40
+        minutes until this page shows that payment.
+      </Text>
+    </>
   );
 }
 

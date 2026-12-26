@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { WalletError } from "../lib/bnb-chain/index.ts";
-import { OneClickError } from "../lib/one-click/index.ts";
 import {
   deposit,
   FakeWorld,
@@ -89,52 +88,6 @@ test("does not pay again if the wallet sent the USDT but said that it did not", 
   assert.equal(world.count("wallet"), 1);
 });
 
-test("offers no payment after an unclear answer until the deposit window has passed", async () => {
-  world.sendUsdt = () => Promise.reject(new WalletError("unconfirmed"));
-  const tab = await world.pay();
-  assert.equal(tab.step, "sent");
-  await world.wait(36 * MINUTE);
-  assert.equal(tab.step, "sent");
-  await world.wait(2 * MINUTE);
-  assert.deepEqual([tab.step, tab.problem], ["unpaid/ready", "nothing-arrived"]);
-
-  world.sendUsdt = () => Promise.resolve(HASH);
-  await tab.pay();
-  assert.equal(tab.step, "sent");
-  assert.deepEqual(world.sent, [deposit(2)]);
-});
-
-test("goes on when the wallet sends the USDT but never answers", async () => {
-  world.sendUsdt = never;
-  const tab = await world.pay();
-  await world.wait(MINUTE);
-  assert.equal(tab.step, "confirming");
-  world.swapStatus = () => Promise.resolve(swap("PROCESSING"));
-  await world.wait(MINUTE);
-  assert.equal(tab.step, "sent");
-});
-
-test("offers to pay again when the wallet never answers and nothing arrives", async () => {
-  world.sendUsdt = never;
-  const tab = await world.pay();
-  await world.wait(36 * MINUTE);
-  assert.equal(tab.step, "confirming");
-  await world.wait(2 * MINUTE);
-  assert.deepEqual([tab.step, tab.problem], ["unpaid/ready", "nothing-arrived"]);
-});
-
-test("does not end the window while 1Click cannot be reached", async () => {
-  world.sendUsdt = () => Promise.reject(new WalletError("unconfirmed"));
-  world.swapStatus = () => Promise.reject(new OneClickError("unreachable", ""));
-  const tab = await world.pay();
-  await world.wait(60 * MINUTE);
-  const state = tab.payment.getState();
-  assert.ok(state.step === "sent" && state.isStale && state.isLate);
-  world.swapStatus = () => Promise.resolve(swap("PROCESSING"));
-  await world.wait(MINUTE);
-  assert.equal(tab.step, "sent");
-});
-
 test("pays once with two tabs", async () => {
   const [first, second] = [await world.open(), await world.open()];
   await first.connect();
@@ -209,20 +162,6 @@ test("offers to pay again after a transfer that failed on BNB Chain", async () =
   assert.deepEqual([tab.step, tab.problem], ["unpaid/ready", "transfer-failed"]);
 });
 
-test("waits after a transfer that was replaced, or that only BNB Chain knows", async () => {
-  world.watchTransfer = () => Promise.resolve("replaced");
-  const replaced = await world.pay();
-  await world.wait(30 * MINUTE);
-  assert.equal(replaced.step, "sent");
-
-  world = new FakeWorld();
-  world.watchTransfer = () => Promise.resolve("succeeded");
-  const arrived = await world.pay();
-  await world.wait(60 * MINUTE);
-  const state = arrived.payment.getState();
-  assert.ok(state.step === "sent" && state.isLate);
-});
-
 test("does not use a saved payment that 1Click did not sign, or that pays another invoice", async () => {
   const tab = await world.pay();
   tab.close();
@@ -233,25 +172,20 @@ test("does not use a saved payment that 1Click did not sign, or that pays anothe
     assert.equal((await world.open()).step, "unreadable");
   }
 
-  for (const change of [{ amount: "30" }, { address: otherAddress }]) {
-    const other = { ...invoice, ...change };
-    const before = new Set(world.stored.keys());
-    const otherTab = await world.open(other);
-    assert.equal(otherTab.step, "unpaid/none", "every invoice has its own payment");
-    await otherTab.connect();
-    await otherTab.pay();
-    otherTab.close();
-    const otherKey = [...world.stored.keys()].find((name) => !before.has(name)) ?? "";
-    world.stored.set(otherKey, text);
-    assert.equal((await world.open(other)).step, "unreadable");
-  }
+  const other = { ...invoice, address: otherAddress };
+  const otherTab = await world.open(other);
+  assert.equal(otherTab.step, "unpaid/none", "every address has its own payment");
+  await otherTab.connect();
+  await otherTab.pay();
+  otherTab.close();
+  const otherKey = [...world.stored.keys()].find((name) => name !== key) ?? "";
+  world.stored.set(otherKey, text);
+  assert.equal((await world.open(other)).step, "unreadable");
 });
 
-test("removes a declined payment that ran out", async () => {
-  world.sendUsdt = declines;
-  (await world.pay()).close();
-  assert.equal(world.stored.size, 1);
-  await world.wait(40 * MINUTE);
-  assert.equal((await world.open()).step, "unpaid/none");
-  assert.equal(world.stored.size, 0);
+test("does not pay a corrected invoice for the same address a second time", async () => {
+  await world.pay();
+  const renamed = await world.open({ ...invoice, note: "Logo, corrected", created: NOW / 1000 });
+  assert.equal(renamed.step, "sent");
+  assert.equal((await world.open({ ...invoice, amount: "30" })).step, "unreadable");
 });

@@ -15,7 +15,8 @@ export type HistoryState =
   | { status: "ready"; history: History; newestBlocks: "reading" | "included" | "missing" };
 
 export async function downloadHistory(): Promise<History> {
-  const response = await fetch(HISTORY_URL);
+  // Asks the server whether the file changed, because an old copy means more blocks to read.
+  const response = await fetch(HISTORY_URL, { cache: "no-cache" });
   if (!response.ok) throw new Error(`History download failed: HTTP ${String(response.status)}`);
   const history = new Uint8Array(await response.arrayBuffer());
   historyRange(history); // throws if the file is damaged
@@ -26,7 +27,9 @@ export async function downloadHistory(): Promise<History> {
 export async function addNewestBlocks(history: History): Promise<History> {
   const from = historyRange(history).to + 1;
   const to = await chainHeight();
-  return to < from ? history : extendHistory(history, await bridgePayouts(from, to), to);
+  // The file ends 100 blocks before the tip, so a lower tip means that the servers are stuck.
+  if (to < from) throw new Error("The light servers are behind the history file");
+  return extendHistory(history, await bridgePayouts(from, to), to);
 }
 
 /** Loads all bridge payouts: first the shared file, then the newest blocks. */

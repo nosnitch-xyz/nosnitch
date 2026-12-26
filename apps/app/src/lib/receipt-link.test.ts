@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { orchardAddress, parseAddress } from "@nosnitch/zcash";
 import vectors from "../../../../packages/zcash/src/test-vectors/unified-address.json" with {
   type: "json",
 };
@@ -7,7 +8,10 @@ import { decodeInvoice, encodeInvoice, MAX_FROM_LENGTH, MAX_NOTE_LENGTH } from "
 import { readFields, writeFields } from "./link-fields.ts";
 import { decodeReceipt, encodeReceipt, type Receipt } from "./receipt-link.ts";
 
-const [address = "", longAddress = ""] = vectors.map((vector) => vector.address);
+const [address = "", otherAddress = ""] = vectors.map((vector) => {
+  const parsed = parseAddress(vector.address);
+  return parsed?.kind === "shielded" && parsed.orchard ? orchardAddress(parsed.orchard) : "";
+});
 
 /** As long as a real stored quote. */
 const quoteFor = (recipient: string) =>
@@ -27,16 +31,16 @@ test("reads back what it wrote", () => {
   const longest: Receipt = {
     ...receipt,
     invoice: {
-      address: longAddress,
+      address: otherAddress,
       amount: "100000.00",
       created: 9_999_999_999,
       from: "語".repeat(MAX_FROM_LENGTH),
       note: "語".repeat(MAX_NOTE_LENGTH),
     },
-    quote: quoteFor(longAddress),
+    quote: quoteFor(otherAddress),
   };
   // The page has to be able to show that a quote is for another address.
-  const mismatched = { ...receipt, quote: quoteFor(longAddress) };
+  const mismatched = { ...receipt, quote: quoteFor(otherAddress) };
   for (const each of [receipt, longest, mismatched])
     assert.deepEqual(decodeReceipt(`#${encodeReceipt(each)}`), each);
 });
