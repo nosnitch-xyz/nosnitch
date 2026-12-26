@@ -14,7 +14,7 @@ export type HistoryState =
   | { status: "failed" }
   | { status: "ready"; history: History; newestBlocks: "reading" | "included" | "missing" };
 
-async function downloadHistory(): Promise<History> {
+export async function downloadHistory(): Promise<History> {
   const response = await fetch(HISTORY_URL);
   if (!response.ok) throw new Error(`History download failed: HTTP ${String(response.status)}`);
   const history = new Uint8Array(await response.arrayBuffer());
@@ -23,7 +23,7 @@ async function downloadHistory(): Promise<History> {
 }
 
 /** Reads the blocks that are newer than the file. Asks only for the bridge's own address. */
-async function addNewestBlocks(history: History): Promise<History> {
+export async function addNewestBlocks(history: History): Promise<History> {
   const from = historyRange(history).to + 1;
   const to = await chainHeight();
   return to < from ? history : extendHistory(history, await bridgePayouts(from, to), to);
