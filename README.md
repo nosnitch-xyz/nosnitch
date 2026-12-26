@@ -42,4 +42,5 @@ takes a few minutes. Later runs only add new blocks.
 pnpm history    # writes apps/app/public/history.bin
 ```
 
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, who sees what, and why.
 See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a PR.
