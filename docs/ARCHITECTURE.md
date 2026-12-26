@@ -145,8 +145,8 @@ publishes it.
 does not connect it to the others. A client who knows one does not see the others, the balance, or
 where the ZEC goes next. Invoices paid from the same wallet can still be linked through that wallet.
 
-_Planned:_ a Content Security Policy limits the pages to the services in this document, so the browser
-blocks any script that tries to send data elsewhere.
+A Content Security Policy limits the pages to the services in this document, so the browser blocks any
+script that tries to send data elsewhere.
 
 ## What is verified
 
@@ -179,7 +179,7 @@ The light servers are trusted to list every transaction. NoSnitch does not verif
 | 1Click is down (planned)       | No payment can start. A running one resumes when the page is reopened                                         |
 | The quote expires (planned)    | The app asks for a new one. A transfer that comes late is refunded, but one that comes days later can be lost |
 
-## Hosting (planned)
+## Hosting
 
 ```text
 browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS ──HTTP──▶ web container
@@ -192,9 +192,15 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
   hour. They share one volume. The same file runs the whole system on a laptop.
 - Coolify builds and deploys every merge to `main`. Redeploying an earlier commit is the rollback.
 - There are no secrets and no environment variables.
-- The volume needs no backup. The job rebuilds it from the chain in about 4 minutes.
-- Access logs are off, so our server keeps no record of visitors. Cloudflare still handles every
-  request.
+- The volume needs no backup. The job rebuilds it from the chain in about 5 minutes, and the sites
+  stay online meanwhile.
+- `history` turns unhealthy when its file is more than three hours old.
+- `web` sends the security headers. The Content Security Policy of the app allows connections only to
+  the services in this document, and the landing page may not connect to anything.
+- Access logs are off, and nginx does not read the visitor's address that Cloudflare passes on. So our
+  server keeps no record of visitors. Cloudflare still handles every request.
+
+[DEPLOYMENT.md](DEPLOYMENT.md) explains how to install, run, and check it.
 
 ## Decisions
 

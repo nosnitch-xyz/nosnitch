@@ -1,0 +1,7 @@
+# Local state and build output stay out of the images. That includes history.bin, which the
+# containers share through a volume.
+.git
+.env*
+**/node_modules
+**/dist
+**/*.bin
