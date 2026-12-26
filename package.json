@@ -9,18 +9,22 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "dev": "pnpm -r --parallel dev",
-    "lint": "eslint . && prettier --check .",
-    "format": "prettier --write .",
+    "lint": "biome check . && eslint . --max-warnings 0 && markdownlint-cli2",
+    "format": "biome check --write . && eslint --fix . --max-warnings 0 && markdownlint-cli2 --fix",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "build": "pnpm -r build"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "prettier": "^3.10.3",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "markdownlint-cli2": "^0.25.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0"
   }
