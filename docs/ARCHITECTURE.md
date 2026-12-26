@@ -4,8 +4,8 @@ NoSnitch is two static sites and one scheduled job. There is no API, no database
 smart contract. Everything that involves a user's address, invoice, or payment happens in the
 browser.
 
-Snitch Check, the landing page, and the job exist today. Parts marked _planned_ are designed but not
-built.
+Everything on this page is built. Payments, receipts, and cash-outs have not been used with real money
+yet, so the navigation shows only Snitch Check.
 
 ## Principles
 
@@ -40,7 +40,7 @@ flowchart LR
   job -->|all bridge payouts| zcash
   app -->|newest bridge payouts| zcash
   app -->|quote, status| oneclick
-  app -.->|planned: USDT transfer| wallet
+  app -->|USDT transfer| wallet
   app -->|ZEC transfer| noir
 ```
 
@@ -65,7 +65,7 @@ to a package when a second app needs it.
 
 The file stores a hash of each receiver, so it is not a ready-made list of addresses.
 
-### Invoice and payment (planned)
+### Invoice and payment
 
 An invoice is a link. The ZEC address, amount, and note are in the part after `#`, which browsers do
 not send to servers. The person getting paid adds a new shielded address from their own wallet to
@@ -84,6 +84,9 @@ sequenceDiagram
   P->>Z: Is there already a payout to this invoice?
   P->>W: Connect
   P->>B: Is the payer on the sanctions list?
+  P->>N: Price preview, without a deposit address
+  Note over P: The payer presses "Pay"
+  P->>Z: Is there still no payout?
   P->>N: Quote: USDT to ZEC, refund to the payer
   N-->>P: Signed quote with a deposit address
   P->>P: Check the signature
@@ -97,20 +100,36 @@ sequenceDiagram
   P->>Z: Find and verify the payout
 ```
 
-- The signed quote is saved _before_ the wallet opens, so a closed tab does not lose a payment.
-- The send button locks shortly before the quote expires.
-- An invoice that already has a payout shows as paid and offers no second payment.
-- The person getting paid opens the same link to see whether it is paid. No server notifies them.
-- Cloudflare refuses the payment page in countries that the 1Click terms exclude.
+The person getting paid opens the same link to see whether it is paid. No server notifies them.
+Cloudflare refuses the payment page in countries that the 1Click terms exclude.
 
-| 1Click status                    | What the app shows                                   |
-| -------------------------------- | ---------------------------------------------------- |
-| `PENDING_DEPOSIT`                | Waiting for the transfer                             |
-| `KNOWN_DEPOSIT_TX`, `PROCESSING` | On its way                                           |
-| `SUCCESS`                        | Paid, once the payout is also verified on Zcash      |
-| `INCOMPLETE_DEPOSIT`             | Too little arrived: how much is missing              |
-| `REFUNDED`                       | Not paid, and the USDT is back in the payer's wallet |
-| `FAILED`                         | Not paid, with the deposit address for support       |
+Two rules decide what the page offers: never lose track of money that was sent, and never pay twice.
+
+- **Before paying:** any payout to the address since the invoice was made counts as its payment,
+  whatever the amount, because Zcash shows only ZEC. If the search fails, nobody can pay.
+- **Saving:** the signed quote is saved _before_ the wallet opens, so a closed tab does not lose a
+  payment. A browser that cannot save cannot pay. The saved copy holds no name and no note, and its
+  signature is checked again on every read.
+- **Declined in the wallet:** the next try uses the same quote. If the wallet sent the USDT after all,
+  1Click returns the second transfer. A new deposit address would mean a second payment.
+- **No clear answer from the wallet:** the page watches 1Click from the moment the wallet opens, because
+  some wallets send and never answer. There is no pay button until 15 minutes after the last moment
+  to send, and then only if 1Click reports no deposit.
+- **A new quote after an old one:** only if 1Click reports no deposit to the old address, and that
+  address holds no USDT.
+- **Two tabs:** a lock for each invoice lets only one of them open the wallet.
+- **Paid:** 1Click reports success, and a payout of at least the signed minimum is in a block after the
+  last one that was searched before paying. Only then does the page offer a receipt.
+- **Forgetting:** a payment can be removed from the browser only when it is final.
+
+| 1Click status                    | What the app shows                                              |
+| -------------------------------- | --------------------------------------------------------------- |
+| `PENDING_DEPOSIT`, unknown       | Waiting for the transfer                                        |
+| `KNOWN_DEPOSIT_TX`, `PROCESSING` | 1Click is exchanging the USDT                                   |
+| `SUCCESS`                        | Paid, once the payout is also verified on Zcash                 |
+| `INCOMPLETE_DEPOSIT`             | Too little arrived: how much is missing, and that it comes back |
+| `REFUNDED`                       | Not paid, and the USDT is back in the payer's wallet            |
+| `FAILED`                         | Not paid, with the deposit address for support                  |
 
 ### Receipt
 
@@ -239,8 +258,8 @@ The light servers are trusted to list every transaction. NoSnitch does not verif
 | Both are down                  | The page answers from the file and says which period it covers                                                |
 | The job stops                  | The last file stays online, browsers read more blocks, and the job turns unhealthy                            |
 | An unknown transaction version | The job stops instead of skipping payouts                                                                     |
-| 1Click is down (planned)       | No payment can start. A running one resumes when the page is reopened                                         |
-| The quote expires (planned)    | The app asks for a new one. A transfer that comes late is refunded, but one that comes days later can be lost |
+| 1Click is down                 | No payment can start. A running one resumes when the page is reopened                                         |
+| The quote expires              | The app asks for a new one. A transfer that comes late is refunded, but one that comes days later can be lost |
 
 ## Hosting
 
