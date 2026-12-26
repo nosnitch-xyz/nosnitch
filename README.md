@@ -2,7 +2,16 @@
 
 See what your swaps say about you. Then get paid without oversharing.
 
-> Early setup. The Snitch Check, invoices, and receipts are not built yet.
+> In development. Snitch Check works. Invoices and receipts are not built yet.
+
+## Snitch Check
+
+When you swap into shielded ZEC on NEAR Intents, a bridge pays you out. It encrypts each payout with
+an all-zero outgoing viewing key, so anyone can read the amount and the address. Snitch Check shows
+which payouts to your address are public.
+
+Your address stays in the browser. The page downloads one file with every past payout, adds the
+newest blocks from a public Zcash light server, and compares them on your device.
 
 ## Layout
 
@@ -26,7 +35,7 @@ pnpm test
 pnpm build      # output in apps/*/dist
 ```
 
-Build or update the payout history. The first run reads every payout since September 2026, which
+Snitch Check needs the payout history. The first run reads every payout since September 2026, which
 takes a few minutes. Later runs only add new blocks.
 
 ```sh
