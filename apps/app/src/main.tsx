@@ -2,7 +2,7 @@ import "@once-ui-system/core/css/styles.css";
 import "@once-ui-system/core/css/tokens.css";
 import "./fonts.css";
 
-import { addressKind } from "@nosnitch/zcash";
+import { parseAddress } from "@nosnitch/zcash";
 import {
   Column,
   Feedback,
@@ -46,7 +46,9 @@ function App() {
           autoComplete="off"
           spellCheck={false}
         />
-        <div role="status">{address.trim() && <Feedback {...results[addressKind(address)]} />}</div>
+        <div role="status">
+          {address.trim() && <Feedback {...results[parseAddress(address)?.kind ?? "unknown"]} />}
+        </div>
       </Column>
     </Column>
   );
