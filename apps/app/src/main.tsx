@@ -32,7 +32,7 @@ function App() {
   return (
     <Column as="main" background="page" fillWidth minHeight="100vh" horizontal="center" padding="l">
       <Column fillWidth maxWidth="s" gap="l" paddingTop="80">
-        <Heading as="h1" variant="display-strong-s">
+        <Heading as="h1" textVariant="display-strong-s">
           NoSnitch
         </Heading>
         <Text onBackground="neutral-weak">See what your swaps say about you.</Text>
@@ -40,7 +40,9 @@ function App() {
           id="address"
           label="Zcash address"
           value={address}
-          onChange={(event) => setAddress(event.target.value)}
+          onChange={(event) => {
+            setAddress(event.target.value);
+          }}
           autoComplete="off"
           spellCheck={false}
         />

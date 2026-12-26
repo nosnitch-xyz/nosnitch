@@ -1,0 +1,9 @@
+{
+  "config": {
+    // Biome and editors handle line length; pull request text has no top heading.
+    "MD013": false,
+    "MD041": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules", "**/dist"]
+}
