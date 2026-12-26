@@ -1,0 +1,32 @@
+{
+  "amount-too-low": {
+    "message": "Amount is too low for bridge, try at least 1084470022345773851",
+    "correlationId": "78537623-a59c-4b61-b5da-eeef7eb1fb55",
+    "timestamp": "2026-12-26T18:17:24.980Z",
+    "path": "/v0/quote"
+  },
+  "recipient-refused": {
+    "message": "recipient is not valid",
+    "correlationId": "0a100839-f43b-40e7-ae53-0fd9b2a94bcb",
+    "timestamp": "2026-12-26T18:17:33.393Z",
+    "path": "/v0/quote"
+  },
+  "refund-address-refused": {
+    "message": "refundTo is not valid",
+    "correlationId": "b10a18cb-d568-470f-b2c8-516e422515b2",
+    "timestamp": "2026-12-26T18:17:34.310Z",
+    "path": "/v0/quote"
+  },
+  "no-liquidity": {
+    "message": "No liquidity available",
+    "correlationId": "3856b3a9-cda6-4072-80b5-76fc5da78e57",
+    "timestamp": "2026-12-26T18:17:39.167Z",
+    "path": "/v0/quote"
+  },
+  "unexpected": {
+    "message": "deadline is not valid",
+    "correlationId": "e06328f7-6c94-40df-bee4-b581a1108b50",
+    "timestamp": "2026-12-26T18:17:40.071Z",
+    "path": "/v0/quote"
+  }
+}

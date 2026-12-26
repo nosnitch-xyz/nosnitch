@@ -1,0 +1,105 @@
+{
+  "pending": {
+    "status": "PENDING_DEPOSIT",
+    "updatedAt": "2026-09-22T19:13:38.271Z",
+    "swapDetails": {
+      "depositedAmount": null,
+      "depositedAmountUsd": null,
+      "depositedAmountFormatted": null,
+      "intentHashes": [],
+      "nearTxHashes": [],
+      "amountIn": null,
+      "amountInFormatted": null,
+      "amountInUsd": null,
+      "amountOut": null,
+      "amountOutFormatted": null,
+      "amountOutUsd": null,
+      "slippage": null,
+      "refundedAmount": "0",
+      "refundedAmountFormatted": "0",
+      "refundedAmountUsd": "0",
+      "refundReason": null,
+      "refundFee": "32000",
+      "withdrawFee": "2400",
+      "originChainTxHashes": [],
+      "destinationChainTxHashes": []
+    }
+  },
+  "success": {
+    "status": "SUCCESS",
+    "updatedAt": "2026-10-12T14:21:08.000Z",
+    "swapDetails": {
+      "depositedAmount": "2097000",
+      "depositedAmountUsd": "2.096393967000",
+      "depositedAmountFormatted": "2.097",
+      "intentHashes": ["8KxSN556ZCtSx1G5hJYy2uVu1XrL8mZ8qzkwizqCh8MZ"],
+      "nearTxHashes": [
+        "5zUgrZ2yThYgaTU2Qpe5T4ZDYaEv42seaSy3c4uENGJT",
+        "HeThn9ZeKGSQLpHxG3yZdEG3ezpE3uPAddznb8V4jP6D"
+      ],
+      "amountIn": "2097000",
+      "amountInFormatted": "2.097",
+      "amountInUsd": "2.096393967000",
+      "amountOut": "129969",
+      "amountOutFormatted": "0.00129969",
+      "amountOutUsd": "1.680226235100",
+      "slippage": -6,
+      "refundedAmount": "0",
+      "refundedAmountFormatted": "0",
+      "refundedAmountUsd": "0",
+      "refundReason": null,
+      "refundFee": "10111",
+      "withdrawFee": "32000",
+      "originChainTxHashes": [
+        {
+          "hash": "4X7q8u7u8XVykcMW6PL1hdH2eoCrVhWr8cH1BwJ2Yq4ixcdW1AsDhjcBHoxwQUnTyxWqHP3P1xegKWe3TCBxnAZ7",
+          "explorerUrl": ""
+        }
+      ],
+      "destinationChainTxHashes": [
+        {
+          "hash": "51958c7306d61dccc29afc6ba7090b8a43cdd194cd20a11539d59dc897f8a83d",
+          "explorerUrl": ""
+        }
+      ]
+    }
+  },
+  "refunded": {
+    "status": "REFUNDED",
+    "updatedAt": "2026-10-05T20:40:27.000Z",
+    "swapDetails": {
+      "depositedAmount": "30000",
+      "depositedAmountUsd": "0.403632095186",
+      "depositedAmountFormatted": "0.0003",
+      "intentHashes": ["7ayT12AXjHo1cWJBX8YuxuqsmMuxYRsefY5ND4dGtZXh"],
+      "nearTxHashes": [
+        "3LXBMLF57toGiAqxiwFy6XXvwhU4HWkBFH5tUXBiktuM",
+        "2buvBTr7XCFQ5WPDYLoZVPhAciTdqNzV3trY8YkTMiFp"
+      ],
+      "amountIn": null,
+      "amountInFormatted": null,
+      "amountInUsd": null,
+      "amountOut": null,
+      "amountOutFormatted": null,
+      "amountOutUsd": null,
+      "slippage": null,
+      "refundedAmount": "29240",
+      "refundedAmountFormatted": "0.0002924",
+      "refundedAmountUsd": "0.393406748775",
+      "refundReason": "PARTIAL_DEPOSIT",
+      "refundFee": "763",
+      "withdrawFee": "32000",
+      "originChainTxHashes": [
+        {
+          "hash": "5BPG29y5mu52DigA2uGCLtXHG17a26njTx3vYhp52sFGHRWwKzKHpfG9y4drqWR6paVGGV5vxc8FJjjdmMSXTuhM",
+          "explorerUrl": ""
+        },
+        {
+          "hash": "3kdVEQS27gJTnHXzFvRrNWJaWdAH2aCZg9qr3CdKFLSxXM5yT8Mt1uQoh4wXhiCN6ux5djwjrJLjbRFadt8mSXcP",
+          "explorerUrl": ""
+        }
+      ],
+      "destinationChainTxHashes": []
+    }
+  }
+}

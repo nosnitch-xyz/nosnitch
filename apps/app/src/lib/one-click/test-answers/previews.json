@@ -1,0 +1,76 @@
+{
+  "pay": {
+    "quote": {
+      "amountIn": "20000000000000000000",
+      "amountInFormatted": "20.0",
+      "amountInUsd": "19.984920000000",
+      "minAmountIn": "20000000000000000000",
+      "amountOut": "2427821",
+      "amountOutFormatted": "0.02427821",
+      "amountOutUsd": "19.628204438700",
+      "minAmountOut": "2403542",
+      "timeEstimate": 150,
+      "refundFee": "10007545690283983",
+      "withdrawFee": "32000"
+    },
+    "quoteRequest": {
+      "dry": true,
+      "depositMode": "SIMPLE",
+      "swapType": "EXACT_INPUT",
+      "slippageTolerance": 100,
+      "originAsset": "nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near",
+      "depositType": "ORIGIN_CHAIN",
+      "destinationAsset": "nep141:zec.omft.near",
+      "amount": "20000000000000000000",
+      "refundTo": "0x2527D02599Ba641c19FEa793cD0F167589a0f10D",
+      "refundType": "ORIGIN_CHAIN",
+      "recipient": "u1pg2aaph7jp8rpf6yhsza25722sg5fcn3vaca6ze27hqjw7jvvhhuxkpcg0ge9xh6drsgdkda8qjq5chpehkcpxf87rnjryjqwymdheptpvnljqqrjqzjwkc2ma6hcq666kgwfytxwac8eyex6ndgr6ezte66706e3vaqrd25dzvzkc69kw0jgywtd0cmq52q5lkw6uh7hyvzjse8ksx",
+      "recipientType": "DESTINATION_CHAIN",
+      "deadline": "2026-12-26T19:17:21.501Z",
+      "confidentiality": "public",
+      "quoteWaitingTimeMs": 0,
+      "insured": false,
+      "appFees": []
+    },
+    "signature": "ed25519:3sXK7N9Q8r9C845GscQdPmfMXfM7M74nqmP8muGhF1BSFXdyhEfwNze5enph4Z4iyQjKyTzgDjP2Ch6mwxziDfSz",
+    "timestamp": "2026-12-26T18:17:21.657Z",
+    "correlationId": "807a4128-f8bb-44e6-8528-0b09a8a2d032"
+  },
+  "cashOut": {
+    "quote": {
+      "amountIn": "10000000",
+      "amountInFormatted": "0.1",
+      "amountInUsd": "80.856000000000",
+      "minAmountIn": "10000000",
+      "amountOut": "80578937872637960186",
+      "amountOutFormatted": "80.578937872637960186",
+      "amountOutUsd": "80.518020195606",
+      "minAmountOut": "79773148493911580584",
+      "timeEstimate": 460,
+      "refundFee": "32000",
+      "withdrawFee": "10007565725058431"
+    },
+    "quoteRequest": {
+      "dry": true,
+      "depositMode": "SIMPLE",
+      "swapType": "EXACT_INPUT",
+      "slippageTolerance": 100,
+      "originAsset": "nep141:zec.omft.near",
+      "depositType": "ORIGIN_CHAIN",
+      "destinationAsset": "nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near",
+      "amount": "10000000",
+      "refundTo": "u1pg2aaph7jp8rpf6yhsza25722sg5fcn3vaca6ze27hqjw7jvvhhuxkpcg0ge9xh6drsgdkda8qjq5chpehkcpxf87rnjryjqwymdheptpvnljqqrjqzjwkc2ma6hcq666kgwfytxwac8eyex6ndgr6ezte66706e3vaqrd25dzvzkc69kw0jgywtd0cmq52q5lkw6uh7hyvzjse8ksx",
+      "refundType": "ORIGIN_CHAIN",
+      "recipient": "0x2527D02599Ba641c19FEa793cD0F167589a0f10D",
+      "recipientType": "DESTINATION_CHAIN",
+      "deadline": "2026-12-26T19:18:07.293Z",
+      "confidentiality": "public",
+      "quoteWaitingTimeMs": 0,
+      "insured": false,
+      "appFees": []
+    },
+    "signature": "ed25519:2LNnWrbs7a3SjqHNhcKMxzD4t6ndZKp5BRMv11eDC4ujc5kQoXxhepCvRzyLFkunK7Nv5ccwQuCNcQhGqbjbjqDb",
+    "timestamp": "2026-12-26T18:18:07.592Z",
+    "correlationId": "7b842b45-d478-45f3-9880-fabad6d69602"
+  }
+}
