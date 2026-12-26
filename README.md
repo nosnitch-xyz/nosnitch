@@ -30,7 +30,7 @@ Build or update the payout history. The first run reads every payout since Septe
 takes a few minutes. Later runs only add new blocks.
 
 ```sh
-pnpm --filter @nosnitch/history start "$PWD/history.bin"
+pnpm history    # writes apps/app/public/history.bin
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a PR.
