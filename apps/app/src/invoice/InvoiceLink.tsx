@@ -8,7 +8,9 @@ function focus(element: HTMLElement | null) {
   element?.focus();
 }
 
-export function InvoiceLink({ invoice }: Readonly<{ invoice: Invoice }>) {
+type InvoiceLinkProps = Readonly<{ invoice: Invoice; pastedAddress: string }>;
+
+export function InvoiceLink({ invoice, pastedAddress }: InvoiceLinkProps) {
   const link = `${location.origin}/pay#${encodeInvoice(invoice)}`;
   const [message, setMessage] = useState("");
 
@@ -76,6 +78,14 @@ export function InvoiceLink({ invoice }: Readonly<{ invoice: Invoice }>) {
           <span style={{ overflowWrap: "anywhere" }}>{invoice.address}</span>
         </Exposed>
       </Text>
+      {invoice.address !== pastedAddress && (
+        <Text>
+          It looks different from the address you pasted because we kept only the Orchard part, so
+          that the rest doesn’t become public. It belongs to the same wallet. To check, send a
+          little ZEC to it from that wallet: once that confirms, your balance is lower only by the
+          fee.
+        </Text>
+      )}
       <Text>
         What stays covered: your balance <Redacted label="not public" /> and where the ZEC goes next{" "}
         <Redacted label="not public" />
