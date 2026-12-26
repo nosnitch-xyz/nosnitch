@@ -10,6 +10,7 @@ See what your swaps say about you. Then get paid without oversharing.
 | ---------------- | -------------------------------------------------------------- |
 | `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/) |
 | `apps/landing`   | The marketing page: static HTML, no JavaScript                 |
+| `apps/history`   | A job that collects past bridge payouts into one file          |
 | `packages/zcash` | Zcash logic with no UI, shared by the apps                     |
 
 ## Develop
@@ -23,6 +24,13 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build      # output in apps/*/dist
+```
+
+Build or update the payout history. The first run reads every payout since September 2026, which
+takes a few minutes. Later runs only add new blocks.
+
+```sh
+pnpm history    # writes apps/app/public/history.bin
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a PR.

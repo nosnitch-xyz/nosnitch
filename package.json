@@ -9,6 +9,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "dev": "pnpm -r --parallel dev",
+    "history": "pnpm --filter @nosnitch/history start",
     "lint": "biome check . && eslint . --max-warnings 0 && markdownlint-cli2",
     "format": "eslint --fix . --max-warnings 0 && biome check --write . && markdownlint-cli2 --fix",
     "typecheck": "pnpm -r typecheck",

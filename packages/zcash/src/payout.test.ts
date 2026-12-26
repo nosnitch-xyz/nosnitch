@@ -47,6 +47,21 @@ function buildTransaction(actions: Uint8Array[]) {
   );
 }
 
+/** A version 7 transaction with a transparent bundle and one Ironwood action. */
+function buildBundledTransaction(action: Uint8Array) {
+  const length = 1 + action.length + 1 + 32; // count, action, flags, anchor
+  return concatBytes(
+    Uint8Array.of(7, 0, 0, 0x80),
+    zeros(12),
+    Uint8Array.of(1, 4, 0, ...zeros(8)), // value of the Ironwood bundle
+    Uint8Array.of(2, 0, 0, 3, 9, 9, 9), // two bundles, the first one transparent
+    Uint8Array.of(4, 0, 253, length & 0xff, length >> 8, 1),
+    action,
+    zeros(1 + 32),
+    Uint8Array.of(1, 4, 0, 2, 9, 9), // signatures and proofs
+  );
+}
+
 const summary = (vector: Vector) => ({
   receiver: vector.receiver,
   zatoshi: BigInt(vector.zatoshi),
@@ -75,10 +90,21 @@ test("lists public outputs and skips private ones", () => {
   );
 });
 
+test("reads the bundles of a version 7 transaction", () => {
+  const [vector] = vectors;
+  assert.ok(vector);
+  const [payout] = readPayouts(buildBundledTransaction(buildPublicAction(vector)));
+  assert.equal(payout?.zatoshi, BigInt(vector.zatoshi));
+});
+
 test("rejects transactions that are cut short, too long or of another version", () => {
   const transaction = buildTransaction([zeros(820)]);
   assert.deepEqual(readPayouts(transaction), []);
   assert.throws(() => readPayouts(transaction.subarray(0, -1)), RangeError);
   assert.throws(() => readPayouts(concatBytes(transaction, zeros(1))), /Unexpected data/);
-  assert.throws(() => readPayouts(Uint8Array.of(4, 0, 0, 0x80)), /version 4/);
+  assert.throws(() => readPayouts(Uint8Array.of(8, 0, 0, 0x80)), /version 8/);
+});
+
+test("finds nothing in transactions older than Orchard", () => {
+  assert.deepEqual(readPayouts(Uint8Array.of(4, 0, 0, 0x80)), []);
 });
