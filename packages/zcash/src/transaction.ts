@@ -36,12 +36,15 @@ function readActions(reader: ByteReader): Uint8Array[] {
   return actions;
 }
 
-/** Lists the Orchard and Ironwood actions of a version 5 (ZIP 225) or 6 (ZIP 229) transaction. */
+/**
+ * Lists the Orchard and Ironwood actions of a transaction in version 5 (ZIP 225) or 6 (ZIP 229).
+ * Versions 1 to 4 are older than Orchard, so they have none.
+ */
 export function shieldedActions(transaction: Uint8Array): Uint8Array[] {
   const reader = new ByteReader(transaction);
   const version = reader.uint(4) & VERSION_MASK;
-  if (version !== 5 && version !== 6)
-    throw new Error(`Unsupported transaction version ${String(version)}`);
+  if (version < 5) return [];
+  if (version > 6) throw new Error(`Unsupported transaction version ${String(version)}`);
   reader.take(16); // version group, consensus branch, lock time, expiry height
   skipTransparent(reader);
   skipSapling(reader);

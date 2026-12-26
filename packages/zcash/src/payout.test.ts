@@ -80,5 +80,9 @@ test("rejects transactions that are cut short, too long or of another version", 
   assert.deepEqual(readPayouts(transaction), []);
   assert.throws(() => readPayouts(transaction.subarray(0, -1)), RangeError);
   assert.throws(() => readPayouts(concatBytes(transaction, zeros(1))), /Unexpected data/);
-  assert.throws(() => readPayouts(Uint8Array.of(4, 0, 0, 0x80)), /version 4/);
+  assert.throws(() => readPayouts(Uint8Array.of(7, 0, 0, 0x80)), /version 7/);
+});
+
+test("finds nothing in transactions older than Orchard", () => {
+  assert.deepEqual(readPayouts(Uint8Array.of(4, 0, 0, 0x80)), []);
 });
