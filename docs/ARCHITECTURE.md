@@ -189,17 +189,17 @@ page advises against that.
 
 ## Who sees what
 
-| Who                                    | Learns                                                                            |
-| -------------------------------------- | --------------------------------------------------------------------------------- |
-| Our server, Cloudflare                 | An IP address opened the site. No address, amount, or invoice                     |
-| Zcash light servers                    | An IP address asked for the bridge's newest transactions                          |
-| Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                        |
-| Everyone, on Zcash                     | The ZEC amount and the invoice's address                                          |
-| NEAR Intents 1Click                    | Both sides of a payment or a cash-out, and the IP address of whoever makes it     |
-| Two public BNB Chain servers           | An IP address, and the transaction hash of a receipt that is opened               |
-| Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address |
-| Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address   |
-| Anyone with an invoice link            | Everything in that invoice                                                        |
+| Who                                    | Learns                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Our server, Cloudflare                 | An IP address opened the site. No address, amount, or invoice                                              |
+| Zcash light servers                    | An IP address asked for the bridge's newest transactions, or, for a receipt, for a fixed part of the chain |
+| Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                                                 |
+| Everyone, on Zcash                     | The ZEC amount and the invoice's address                                                                   |
+| NEAR Intents 1Click                    | Both sides of a payment or a cash-out, and the IP address of whoever makes it                              |
+| Two public BNB Chain servers           | An IP address, and the transaction hash of a receipt that is opened                                        |
+| Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address                          |
+| Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address                            |
+| Anyone with an invoice link            | Everything in that invoice                                                                                 |
 
 **What NoSnitch does not hide:** the link between a payer's wallet and one invoice. NEAR Intents
 publishes it.
