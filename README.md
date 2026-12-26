@@ -4,7 +4,8 @@ See what your swaps say about you. Then get paid without oversharing.
 
 [nosnitch.xyz](https://nosnitch.xyz) · [@nosnitchxyz](https://x.com/nosnitchxyz)
 
-> In development. Snitch Check works. Invoices and receipts are not built yet.
+> Snitch Check is live. Invoices, receipts, and cash-outs are built, and open after a test with
+> real money.
 
 ## Snitch Check
 

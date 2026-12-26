@@ -1,6 +1,6 @@
-import { orchardAddress, parseAddress } from "@nosnitch/zcash";
+import { orchardAddress } from "@nosnitch/zcash";
 import { Button, Column, Input } from "@once-ui-system/core";
-import { type SubmitEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { formatCount } from "../format.ts";
 import { serverTime } from "../lib/clock.ts";
 import {
@@ -13,11 +13,11 @@ import {
   MIN_USDT,
   removeHidden,
 } from "../lib/invoice-link.ts";
+import { rememberAddress } from "../lib/used-addresses.ts";
 import { PageIntro } from "../PageIntro.tsx";
-import { useHistory } from "../useHistory.ts";
 import { AddressField } from "./AddressField.tsx";
-import { checkAddress } from "./address-check.ts";
 import { InvoiceLink } from "./InvoiceLink.tsx";
+import { useAddressCheck } from "./useAddressCheck.ts";
 
 const EMPTY = { address: "", amount: "", from: "", note: "" };
 
@@ -42,7 +42,6 @@ export default function NewInvoice() {
   const [text, setText] = useState(EMPTY);
   const [wasSubmitted, setWasSubmitted] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const { state, retry } = useHistory();
   const clockError = useClockError();
 
   const address = text.address.trim();
@@ -54,11 +53,7 @@ export default function NewInvoice() {
     amount: wasSubmitted ? errors.amount : null,
   };
 
-  const orchard = useMemo(() => {
-    const parsed = parseAddress(address);
-    return parsed?.kind === "shielded" ? parsed.orchard : null;
-  }, [address]);
-  const check = useMemo(() => orchard && checkAddress(state, orchard), [orchard, state]);
+  const { orchard, check, retry } = useAddressCheck(address);
   const isChecking = check?.status === "checking";
 
   const edit = (field: keyof typeof EMPTY) => (value: string) => {
@@ -70,7 +65,8 @@ export default function NewInvoice() {
     setWasSubmitted(true);
     const invalid = (["address", "amount"] as const).find((field) => errors[field]);
     if (invalid) document.getElementById(invalid)?.focus();
-    else if (orchard && !isChecking)
+    else if (orchard && !isChecking) {
+      rememberAddress(orchard);
       setInvoice({
         // 1Click publishes the whole address. Another part of it could link this invoice to others.
         address: orchardAddress(orchard),
@@ -79,6 +75,7 @@ export default function NewInvoice() {
         from: text.from.trim(),
         note: text.note.trim(),
       });
+    }
   };
 
   return (
@@ -130,7 +127,9 @@ export default function NewInvoice() {
             autoComplete="off"
           />
           <Button type="submit" loading={isChecking}>
-            {check?.status === "used" ? "Create link anyway" : "Create link"}
+            {check?.status === "used" || check?.status === "reused"
+              ? "Create link anyway"
+              : "Create link"}
           </Button>
         </Column>
       </form>

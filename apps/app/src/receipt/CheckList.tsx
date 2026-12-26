@@ -75,10 +75,10 @@ export function CheckList({ checks }: Readonly<{ checks: Checks }>) {
         <CheckItem
           title="The ZEC arrived"
           check={checks.payout}
-          unavailable="The Zcash servers didn’t answer, or don’t have this block yet."
+          unavailable="1Click or the Zcash servers didn’t answer, or don’t have this payment yet."
         >
           {({ zatoshi, height }) =>
-            `${formatZec(zatoshi)} reached the ZEC address in block ${formatCount(height)}, at a time that fits.`
+            `1Click finished the exchange. ${formatZec(zatoshi)} reached the ZEC address in block ${formatCount(height)}, at a time that fits.`
           }
         </CheckItem>
       </Column>

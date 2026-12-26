@@ -2,6 +2,7 @@ import { findPayouts, parseAddress } from "@nosnitch/zcash";
 import { Button, Column, Feedback, Input, Row, Text } from "@once-ui-system/core";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { connectNoirWallet, hasNoirWallet, subscribeToNoirWallet } from "../lib/noir-wallet.ts";
+import { wasAddressUsed } from "../lib/used-addresses.ts";
 import { useHistory } from "../useHistory.ts";
 import { problemText } from "./texts.ts";
 
@@ -12,7 +13,10 @@ function usePublicTrace(address: string): string | null {
     const parsed = parseAddress(address);
     if (parsed?.kind === "transparent")
       return "This is a transparent address, so anyone can connect this cash-out to everything else it sent and received. A new shielded address (u1…) is better.";
-    if (!parsed?.orchard || state.status !== "ready") return null;
+    if (!parsed?.orchard) return null;
+    if (wasAddressUsed(parsed.orchard))
+      return "You already used this address in this browser, for an invoice or another cash-out. Anyone could connect this cash-out to it. Use a new address instead.";
+    if (state.status !== "ready") return null;
     return findPayouts(state.history, parsed.orchard).length > 0
       ? "This address already has a public payout, for example from an invoice. Anyone could connect this cash-out to it. Use a new address instead."
       : null;

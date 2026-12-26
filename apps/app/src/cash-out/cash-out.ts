@@ -1,3 +1,4 @@
+import { parseAddress } from "@nosnitch/zcash";
 import { WalletError } from "../lib/bnb-chain/index.ts";
 import { connectNoirWallet, sendWithNoirWallet } from "../lib/noir-wallet.ts";
 import {
@@ -7,6 +8,7 @@ import {
   type Swap,
   type SwapStatus,
 } from "../lib/one-click/index.ts";
+import { rememberAddress } from "../lib/used-addresses.ts";
 import { plainZec } from "./fields.ts";
 
 const KEY = "cash-out";
@@ -73,7 +75,10 @@ function save({ quote, sendBefore, sent }: CashOut): void {
 export async function startCashOut(swap: Swap): Promise<void> {
   const { sendBefore, ...quote } = await quoteSwap(swap);
   // Another tab may have started one in the meantime. That one may already receive money.
-  if (getSaved() === null) save({ quote, sendBefore, sent: "no" });
+  if (getSaved() !== null) return;
+  save({ quote, sendBefore, sent: "no" });
+  const refund = parseAddress(quote.refundTo);
+  if (refund?.kind === "shielded" && refund.orchard) rememberAddress(refund.orchard);
 }
 
 /** Stops following the cash-out. Only for one that is finished, or that got no ZEC. */

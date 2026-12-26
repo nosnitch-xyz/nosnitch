@@ -7,7 +7,7 @@ import {
   type Transfer,
   type TransferLookup,
 } from "../lib/bnb-chain/index.ts";
-import type { Quote } from "../lib/one-click/index.ts";
+import { isBadPrice, type Quote, type SwapStatus } from "../lib/one-click/index.ts";
 import type { Receipt } from "../lib/receipt-link.ts";
 
 /** What a public source said, or why there is nothing to judge. */
@@ -17,6 +17,8 @@ export interface Facts {
   /** Null if 1Click's signature does not fit. */
   quote: Quote | null;
   transfer: Answer<TransferLookup>;
+  /** What 1Click says about the deposit address. */
+  swap: Answer<SwapStatus>;
   /** The bridge payouts of all blocks around the one in the receipt. */
   payouts: Answer<MinedPayout[]>;
 }
@@ -47,6 +49,10 @@ const ESTIMATE_ERROR_S = 15 * 60;
 // room for a slow bridge.
 const LONGEST_SWAP_S = 24 * 60 * 60;
 
+// Zcash can replace its newest blocks after the receipt was made. The payout then moves to another
+// block, usually the next one.
+const NEARBY_BLOCKS = 10;
+
 const failed = (reason: string) => ({ status: "failed", reason }) as const;
 
 function judgeQuote(quote: Quote | null, { invoice }: Receipt): Check<Quote> {
@@ -60,6 +66,10 @@ function judgeQuote(quote: Quote | null, { invoice }: Receipt): Check<Quote> {
   if (quote.amount !== parseUsdt(invoice.amount))
     return failed(
       `1Click signed this quote for ${formatUsdt(quote.amount)} USDT, but the invoice says ${invoice.amount} USDT.`,
+    );
+  if (isBadPrice(quote))
+    return failed(
+      `This quote pays out only ${String(Math.floor(quote.valueKept * 100))}% of the value of the USDT. About 98% is normal, so whoever asked for it may have added a fee for themselves.`,
     );
   return { status: "passed", fact: quote };
 }
@@ -88,6 +98,15 @@ function judgeTransfer(
   return { status: "passed", fact: transfer };
 }
 
+/** Says why no ZEC can come from this swap, or returns null if 1Click paid it out. */
+function whyNotSwapped({ status }: SwapStatus): string | null {
+  if (status === "SUCCESS") return null;
+  if (status === "REFUNDED")
+    return "1Click sent the USDT back instead of exchanging it. Any ZEC in this block is from another payment.";
+  if (status === "FAILED") return "1Click reports that this exchange failed.";
+  return "1Click hasn’t finished this exchange.";
+}
+
 function judgePayout(
   payouts: MinedPayout[],
   quote: Quote,
@@ -96,12 +115,16 @@ function judgePayout(
 ): Check<MinedPayout> {
   const address = parseAddress(invoice.address);
   const receiver = address?.kind === "shielded" ? address.orchard : null;
-  const candidates = payouts.filter(
-    (payout) => payout.height === height && receiver && equalBytes(payout.receiver, receiver),
-  );
+  const distance = (payout: MinedPayout) => Math.abs(payout.height - height);
+  const candidates = payouts
+    .filter((payout) => receiver && equalBytes(payout.receiver, receiver))
+    .filter((payout) => distance(payout) <= NEARBY_BLOCKS)
+    .sort((a, b) => distance(a) - distance(b));
   const payout = candidates.find(({ zatoshi }) => zatoshi >= quote.minAmountOut) ?? candidates[0];
   if (!payout)
-    return failed(`Zcash block ${formatCount(height)} has no payout to the invoice’s address.`);
+    return failed(
+      `Zcash has no payout to the invoice’s address in block ${formatCount(height)} or right around it.`,
+    );
   if (payout.zatoshi < quote.minAmountOut)
     return failed(
       `Only ${formatZec(payout.zatoshi)} arrived. 1Click promised at least ${formatZec(quote.minAmountOut)}.`,
@@ -116,7 +139,8 @@ function judgePayout(
 }
 
 /** Compares the claims in a receipt with what the public sources say. */
-export function judge(receipt: Receipt, { quote: opened, transfer, payouts }: Facts): Checks {
+export function judge(receipt: Receipt, facts: Facts): Checks {
+  const { quote: opened, transfer, payouts } = facts;
   const quote = judgeQuote(opened, receipt);
   if (quote.status !== "passed")
     return { quote, transfer: { status: "skipped" }, payout: { status: "skipped" } };
@@ -125,6 +149,12 @@ export function judge(receipt: Receipt, { quote: opened, transfer, payouts }: Fa
     typeof transfer === "string"
       ? { status: transfer }
       : judgeTransfer(transfer, quote.fact, receipt);
+  // 1Click made this address, so "not found" says nothing about the payment.
+  const isUnknown = typeof facts.swap === "object" && facts.swap.status === "NOT_FOUND";
+  const swap = isUnknown ? "unavailable" : facts.swap;
+  if (typeof swap === "string") return { quote, transfer: sent, payout: { status: swap } };
+  const problem = whyNotSwapped(swap);
+  if (problem) return { quote, transfer: sent, payout: failed(problem) };
   if (typeof payouts === "string") return { quote, transfer: sent, payout: { status: payouts } };
   // The time of the transfer decides whether the payout can belong to it.
   if (sent.status === "reading") return { quote, transfer: sent, payout: sent };

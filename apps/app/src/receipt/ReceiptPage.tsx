@@ -67,9 +67,9 @@ function CheckedReceipt({ receipt }: Readonly<{ receipt: Receipt }>) {
       {verdict === "paid" && <Meaning />}
       <Column gap="16" className={styles.screenOnly}>
         <Text onBackground="neutral-medium">
-          Anyone with this link can read everything on this page. We never receive it. Two public
-          BNB Chain servers see which transaction you look up. The Zcash server only sees that you
-          read a few hours of payouts.
+          Anyone with this link can read everything on this page. We never receive it. 1Click and
+          two public BNB Chain servers see which payment you look up. The Zcash server only sees
+          that you read a fixed part of the chain.
         </Text>
         {verdict !== "reading" && (
           <Row>

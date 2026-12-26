@@ -56,7 +56,7 @@ function ShieldedResult({ history, orchard }: Readonly<{ history: History; orcha
     <Feedback
       tone="success"
       title="No public payouts to this address"
-      description={`It isn’t in any of the ${formatCount(payoutCount(history))} bridge payouts we read. Many wallets make a new address each time, so check your older ones too.`}
+      description={`It isn’t in any of the ${formatCount(payoutCount(history))} payouts by the NEAR Intents bridge since 1 September 2026. Other bridges aren’t part of this check. Many wallets make a new address each time, so check your older ones too.`}
     />
   );
 }
