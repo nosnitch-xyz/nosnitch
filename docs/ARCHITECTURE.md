@@ -123,10 +123,41 @@ evidence that any browser can check:
 The reader relies on two public chains and one signature, not on us or on whoever sent the receipt.
 No viewing key is involved.
 
-### Cash-out (planned)
+### Cash-out
 
 The same exchange in the other direction. The user sends ZEC from their own wallet to a deposit
 address, and USDT arrives at a BNB Chain address they choose.
+
+1. The user enters an amount, the BNB Chain address, and a ZEC refund address. The page shows a price.
+2. The page gets a signed quote and saves it in the browser. Only then does it show the deposit
+   address. If the browser does not save it, there is no address to pay to.
+3. The user pays with NoirWallet, or with any Zcash wallet through a QR code (ZIP 321).
+4. The page asks 1Click for the status until the swap is over. A reload continues there.
+
+- The deposit address disappears when a payment would come too late for the quote. The page keeps
+  following a payment that is already on its way.
+- The page marks the quote before NoirWallet opens. Only a clear "declined" removes the mark. After any
+  other problem the ZEC may be on its way, so the page does not offer to pay again by itself.
+- There is one cash-out at a time. Starting over needs the user's word that they sent nothing.
+- The page calls the NoirWallet extension directly. Its official adapter has no license yet, and it
+  would add WalletConnect and more packages for two calls.
+
+| 1Click status        | What the app shows                                                      |
+| -------------------- | ----------------------------------------------------------------------- |
+| `PENDING_DEPOSIT`    | How to pay, or that the time is up, or that NoirWallet sent the payment |
+| `KNOWN_DEPOSIT_TX`   | 1Click sees the ZEC and waits for Zcash to confirm it                   |
+| `PROCESSING`         | The swap is running                                                     |
+| `SUCCESS`            | 1Click paid out, with a link to the transfer on BNB Chain               |
+| `INCOMPLETE_DEPOSIT` | Too little arrived, and it comes back                                   |
+| `REFUNDED`           | No swap, and how much ZEC came back                                     |
+| `FAILED`             | The deposit address and a link to 1Click's support                      |
+
+1Click does not sign its status, and the app does not check the USDT transfer itself.
+
+The deposit address is transparent. Everyone can read the amount on Zcash, and the NEAR Intents
+explorer adds the BNB Chain address and the refund address. A payment from a shielded balance does not
+show which payments the ZEC came from. An amount equal to a recent invoice still suggests it, so the
+page advises against that.
 
 ## Who sees what
 
