@@ -1,5 +1,5 @@
 {
-  "name": "@nosnitch/web",
+  "name": "@nosnitch/app",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@nosnitch/zcash": "workspace:*",
+    "@once-ui-system/core": "^3.8.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

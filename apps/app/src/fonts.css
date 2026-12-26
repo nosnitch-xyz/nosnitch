@@ -1,0 +1,7 @@
+/* Once UI reads these variables and falls back to the browser's serif font without them. */
+:root {
+  --font-heading: system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
+  --font-label: system-ui, sans-serif;
+  --font-code: ui-monospace, monospace;
+}

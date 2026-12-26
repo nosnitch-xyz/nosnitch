@@ -207,11 +207,14 @@ importers:
         specifier: ^8.77.0
         version: 8.77.0(eslint@10.17.0)(typescript@6.0.3)
 
-  apps/web:
+  apps/app:
     dependencies:
       '@nosnitch/zcash':
         specifier: workspace:*
         version: link:../../packages/zcash
+      '@once-ui-system/core':
+        specifier: ^3.8.0
+        version: 3.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -231,6 +234,13 @@ importers:
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@24.19.5)
+
+  apps/landing:
+    devDependencies:
+      vite:
+        specifier: ^8.4.6
+        version: 8.4.6(@types/node@24.19.5)
+
 
   packages/zcash: {}
 
@@ -395,6 +405,56 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@once-ui-system/core@3.8.0':
+    resolution: {integrity: sha512-ZgLZduAlQ7+2oXTL+97UD4o06pQIUNESKF1VOMrH9UH7o0QL0rUWnLhnD7FAbYFvliZRghOg+arcT4o65yF4Dw==}
+    hasBin: true
+    peerDependencies:
+      '@a2ui/react': '>=0.17.0 <1'
+      '@a2ui/web_core': '>=0.17.0 <1'
+      '@json-render/core': '>=0.23.0 <1'
+      '@json-render/react': '>=0.23.0 <1'
+      '@tiptap/extensions': ^3.0.0
+      '@tiptap/pm': ^3.0.0
+      '@tiptap/react': ^3.0.0
+      '@tiptap/starter-kit': ^3.0.0
+      compressorjs: ^1.3.0
+      maplibre-gl: ^5.0.0 || ^6.0.0
+      next: '>=15.5'
+      prismjs: ^1.30.0
+      react: '>=19'
+      react-dom: '>=19'
+      three: '>=0.160.0'
+      zod: ^4.0.0
+    peerDependenciesMeta:
+      '@a2ui/react':
+        optional: true
+      '@a2ui/web_core':
+        optional: true
+      '@json-render/core':
+        optional: true
+      '@json-render/react':
+        optional: true
+      '@tiptap/extensions':
+        optional: true
+      '@tiptap/pm':
+        optional: true
+      '@tiptap/react':
+        optional: true
+      '@tiptap/starter-kit':
+        optional: true
+      compressorjs:
+        optional: true
+      maplibre-gl:
+        optional: true
+      next:
+        optional: true
+      prismjs:
+        optional: true
+      three:
+        optional: true
+      zod:
+        optional: true
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
@@ -1324,6 +1384,13 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@once-ui-system/core@3.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+    optionalDependencies:
+      zod: 4.6.7
 
   '@oxc-project/types@0.164.0': {}
 
