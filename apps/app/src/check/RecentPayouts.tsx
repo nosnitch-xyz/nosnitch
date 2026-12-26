@@ -1,7 +1,7 @@
 import { type History, latestPayouts, payoutCount } from "@nosnitch/zcash";
 import { Column, Heading, Text } from "@once-ui-system/core";
+import { Redacted } from "../Evidence.tsx";
 import { formatCount } from "../format.ts";
-import { Redacted } from "./Evidence.tsx";
 import { PayoutList } from "./PayoutList.tsx";
 
 const LIMIT = 5;

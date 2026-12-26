@@ -1,8 +1,8 @@
 import type { HistoryPayout } from "@nosnitch/zcash";
 import { Column, Row, SmartLink, Text } from "@once-ui-system/core";
 import type { ReactNode } from "react";
+import { Exposed } from "../Evidence.tsx";
 import { formatCount, formatTime, formatZec } from "../format.ts";
-import { Exposed } from "./Evidence.tsx";
 
 const EXPLORER_BLOCK_URL = "https://blockchair.com/zcash/block/";
 
