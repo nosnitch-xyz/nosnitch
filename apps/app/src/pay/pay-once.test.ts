@@ -104,6 +104,25 @@ test("offers no payment after an unclear answer until the deposit window has pas
   assert.deepEqual(world.sent, [deposit(2)]);
 });
 
+test("goes on when the wallet sends the USDT but never answers", async () => {
+  world.sendUsdt = never;
+  const tab = await world.pay();
+  await world.wait(MINUTE);
+  assert.equal(tab.step, "confirming");
+  world.swapStatus = () => Promise.resolve(swap("PROCESSING"));
+  await world.wait(MINUTE);
+  assert.equal(tab.step, "sent");
+});
+
+test("offers to pay again when the wallet never answers and nothing arrives", async () => {
+  world.sendUsdt = never;
+  const tab = await world.pay();
+  await world.wait(36 * MINUTE);
+  assert.equal(tab.step, "confirming");
+  await world.wait(2 * MINUTE);
+  assert.deepEqual([tab.step, tab.problem], ["unpaid/ready", "nothing-arrived"]);
+});
+
 test("does not end the window while 1Click cannot be reached", async () => {
   world.sendUsdt = () => Promise.reject(new WalletError("unconfirmed"));
   world.swapStatus = () => Promise.reject(new OneClickError("unreachable", ""));

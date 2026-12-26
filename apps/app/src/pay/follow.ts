@@ -7,7 +7,7 @@ import { type SavedPayment, type SavedPayments, windowEnd } from "./saved-paymen
 import type { Services } from "./services.ts";
 import type { Sent, State } from "./state.ts";
 
-const STATUS_POLL_MS = 10_000;
+export const STATUS_POLL_MS = 10_000;
 const PAYOUT_POLL_MS = 20_000;
 const FINAL = new Set<string | undefined>(["SUCCESS", "REFUNDED", "FAILED"]);
 

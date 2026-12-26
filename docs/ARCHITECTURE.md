@@ -4,8 +4,8 @@ NoSnitch is two static sites and one scheduled job. There is no API, no database
 smart contract. Everything that involves a user's address, invoice, or payment happens in the
 browser.
 
-Snitch Check, the landing page, and the job exist today. Parts marked _planned_ are designed but not
-built.
+Everything on this page is built. Payments, receipts, and cash-outs have not been used with real money
+yet, so the navigation shows only Snitch Check.
 
 ## Principles
 
@@ -40,7 +40,7 @@ flowchart LR
   job -->|all bridge payouts| zcash
   app -->|newest bridge payouts| zcash
   app -->|quote, status| oneclick
-  app -.->|planned: USDT transfer| wallet
+  app -->|USDT transfer| wallet
   app -->|ZEC transfer| noir
 ```
 
@@ -112,7 +112,8 @@ Two rules decide what the page offers: never lose track of money that was sent, 
   signature is checked again on every read.
 - **Declined in the wallet:** the next try uses the same quote. If the wallet sent the USDT after all,
   1Click returns the second transfer. A new deposit address would mean a second payment.
-- **No clear answer from the wallet:** there is no pay button until 15 minutes after the last moment
+- **No clear answer from the wallet:** the page watches 1Click from the moment the wallet opens, because
+  some wallets send and never answer. There is no pay button until 15 minutes after the last moment
   to send, and then only if 1Click reports no deposit.
 - **A new quote after an old one:** only if 1Click reports no deposit to the old address, and that
   address holds no USDT.
@@ -257,8 +258,8 @@ The light servers are trusted to list every transaction. NoSnitch does not verif
 | Both are down                  | The page answers from the file and says which period it covers                                                |
 | The job stops                  | The last file stays online, browsers read more blocks, and the job turns unhealthy                            |
 | An unknown transaction version | The job stops instead of skipping payouts                                                                     |
-| 1Click is down (planned)       | No payment can start. A running one resumes when the page is reopened                                         |
-| The quote expires (planned)    | The app asks for a new one. A transfer that comes late is refunded, but one that comes days later can be lost |
+| 1Click is down                 | No payment can start. A running one resumes when the page is reopened                                         |
+| The quote expires              | The app asks for a new one. A transfer that comes late is refunded, but one that comes days later can be lost |
 
 ## Hosting
 

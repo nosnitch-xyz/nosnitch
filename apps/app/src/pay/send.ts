@@ -1,7 +1,7 @@
 import type { HistoryPayout } from "@nosnitch/zcash";
 import { type Provider, WalletError } from "../lib/bnb-chain/index.ts";
 import type { Price, Swap } from "../lib/one-click/index.ts";
-import { hasDeposit } from "./follow.ts";
+import { hasDeposit, STATUS_POLL_MS } from "./follow.ts";
 import { PaymentError } from "./problem.ts";
 import { canStillSend, type SavedPayment, type SavedPayments, windowEnd } from "./saved-payment.ts";
 import type { Services } from "./services.ts";
@@ -41,16 +41,37 @@ async function hasArrived(
   return false;
 }
 
+/** Waits until 1Click sees the USDT, or it is too late for it. */
+async function waitForDeposit(
+  payment: SavedPayment,
+  services: Services,
+  signal: AbortSignal,
+): Promise<null> {
+  while (!signal.aborted && Date.now() <= windowEnd(payment)) {
+    await services.pause(STATUS_POLL_MS, signal);
+    const swap = await services.swapStatus(payment.quote.depositAddress).catch(() => null);
+    if (swap && hasDeposit(swap)) break;
+  }
+  return null;
+}
+
 async function send(payment: SavedPayment, { provider, store, services }: Order): Promise<void> {
   const { refundTo: from, depositAddress: to, amount } = payment.quote;
+  const answered = new AbortController();
   try {
-    const hash = await services.sendUsdt(provider, { from, to, amount });
-    store.save({ ...payment, mayBeSent: true, hash });
+    // Some wallets send the USDT and never answer the page.
+    const hash = await Promise.race([
+      services.sendUsdt(provider, { from, to, amount }),
+      waitForDeposit(payment, services, answered.signal),
+    ]);
+    if (hash) store.save({ ...payment, mayBeSent: true, hash });
   } catch (error) {
     // Any other failure leaves the payment as "may be sent", because the USDT may be on its way.
     if (!(error instanceof WalletError) || error.problem === "unconfirmed") return;
     store.save({ ...payment, mayBeSent: false });
     throw error;
+  } finally {
+    answered.abort();
   }
 }
 
