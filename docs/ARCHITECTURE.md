@@ -195,8 +195,8 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
   hour. They share one volume. The same file runs the whole system on a laptop.
 - Coolify builds and deploys every merge to `main`. Redeploying an earlier commit is the rollback.
 - There are no secrets and no environment variables.
-- The volume needs no backup. The job rebuilds it from the chain in about 5 minutes, and the sites
-  stay online meanwhile.
+- The volume needs no backup. The job rebuilds it from the chain in 5 to 20 minutes, and the sites stay
+  online meanwhile.
 - `history` turns unhealthy when its file is more than three hours old.
 - `web` sends the security headers. The Content Security Policy of the app allows connections only to
   the services in this document, and the landing page may not connect to anything.
