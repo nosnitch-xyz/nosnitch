@@ -4,13 +4,132 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="See what your swaps say about you." />
-    <title>NoSnitch</title>
+    <title>NoSnitch: see what your ZEC swaps reveal</title>
+    <meta
+      name="description"
+      content="Swaps into shielded ZEC on NEAR Intents leave a payout anyone can read. Check what yours reveal."
+    />
+    <link rel="canonical" href="https://nosnitch.xyz/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nosnitch.xyz/" />
+    <meta property="og:title" content="Your private swap has a snitch" />
+    <meta
+      property="og:description"
+      content="Swaps into shielded ZEC on NEAR Intents leave a payout anyone can read. Check what yours reveal."
+    />
+    <meta property="og:image" content="https://nosnitch.xyz/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A payout with its amount and address highlighted" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+    <header>
+      <a class="wordmark" href="/">No<mark>Snitch</mark></a>
+      <a href="https://app.nosnitch.xyz">Snitch Check</a>
+    </header>
+
     <main>
-      <h1>NoSnitch</h1>
-      <p>See what your swaps say about you. Then get paid without oversharing.</p>
+      <section>
+        <h1>Your private swap has a snitch.</h1>
+        <p class="lead">
+          Swap into shielded ZEC on NEAR Intents, and the bridge that pays you leaves the amount and
+          your address readable to everyone. See what it said about you.
+        </p>
+        <p>
+          <a class="button" href="https://app.nosnitch.xyz">Check your address</a>
+        </p>
+        <p class="note">Runs in your browser. Your address is never sent anywhere.</p>
+
+      <figure class="slips">
+        <div class="slip">
+          <h2>What you expect</h2>
+          <dl>
+            <div>
+              <dt>Amount</dt>
+              <dd><span class="redacted">Hidden</span></dd>
+            </div>
+            <div>
+              <dt>Paid to</dt>
+              <dd><span class="redacted">Hidden</span></dd>
+            </div>
+          </dl>
+        </div>
+        <div class="slip">
+          <h2>What anyone can read</h2>
+          <dl>
+            <div>
+              <dt>Amount</dt>
+              <dd><mark>4.20 ZEC</mark></dd>
+            </div>
+            <div>
+              <dt>Paid to</dt>
+              <dd><mark>u1example…swap</mark></dd>
+            </div>
+          </dl>
+        </div>
+        <figcaption>An example. The payouts it stands for are real.</figcaption>
+      </figure>
+      </section>
+
+      <section>
+        <p class="figures">
+          We read <mark>44,401 payouts</mark> worth <mark>303,298 ZEC</mark>. Of those, 23% went to an
+          address that was paid more than once, so anyone can add them up.
+        </p>
+        <p class="note">Bridge payouts from 1 September to 26 December 2026.</p>
+      </section>
+
+      <section>
+        <h2>How it gets out</h2>
+        <ol>
+          <li>
+            <h3>You swap</h3>
+            <p>You ask for shielded ZEC and give your address. So far, so private.</p>
+          </li>
+          <li>
+            <h3>The bridge pays you</h3>
+            <p>
+              A shielded payment carries a second, locked copy of its details, so the sender can look
+              them up later.
+            </p>
+          </li>
+          <li>
+            <h3>Everyone has the key</h3>
+            <p>
+              The sender chooses the key to that copy. The bridge uses all zeros, so anyone can open
+              it.
+            </p>
+          </li>
+        </ol>
+        <p>Zcash itself isn’t broken. The leak is in how the bridge pays out.</p>
+      </section>
+
+      <section>
+        <h2>What you can do</h2>
+        <p>
+          Use a new address for every swap. Each payout stays public, but they no longer share an
+          address. Then check the addresses you used before, so you know what is already out.
+        </p>
+        <p><a class="button" href="https://app.nosnitch.xyz">Check your address</a></p>
+      </section>
+
+      <section class="next">
+        <h2>Next: get paid without oversharing</h2>
+        <p>
+          Send a client a payment link. They pay USDT on BNB Chain from the wallet they already have.
+          You receive shielded ZEC at a new address each time.
+        </p>
+        <p class="note">We’re building this now. It isn’t available yet.</p>
+      </section>
     </main>
+
+    <footer>
+      <p>
+        NoSnitch only reads public chain data. It isn’t affiliated with Zcash, NEAR, or BNB Chain.
+      </p>
+    </footer>
   </body>
 </html>
