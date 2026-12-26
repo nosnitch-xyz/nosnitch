@@ -1,2 +1,4 @@
 #!/bin/sh
+# Git points this at the index of the commit, and trufflehog would overwrite that index.
+unset GIT_INDEX_FILE
 exec trufflehog git file://. --since-commit HEAD --no-verification --no-update --fail
