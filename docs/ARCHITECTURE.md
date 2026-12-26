@@ -143,15 +143,18 @@ A receipt is also a link. The payer's browser makes it after the payment. It hol
 signed quote, the hash of the BNB Chain transaction, and the height of the Zcash block. The reader's
 browser checks three facts, and only all three together mean "paid":
 
-| Check            | Passes if                                                                                                   | Stops                                                          |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 1Click signed it | The signature fits a swap of USDT to ZEC with the invoice's address and amount                              | A made-up or changed quote, a smaller amount, another receiver |
-| The USDT arrived | The transaction sent at least the quoted USDT to the quote's deposit address, and not before the invoice    | A quote nobody paid, and someone else's transaction            |
-| The ZEC arrived  | That block has a verified payout of at least the promised ZEC to the invoice's address, at a time that fits | A refunded swap, and an older or later payout to the address   |
+| Check            | Passes if                                                                                                                               | Stops                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 1Click signed it | The signature fits a swap of USDT to ZEC with the invoice's address and amount, at a normal price                                       | A made-up or changed quote, another amount or receiver, and a payer who takes a fee out of it |
+| The USDT arrived | The transaction sent at least the quoted USDT to the quote's deposit address, and not before the invoice                                | A quote nobody paid, and someone else's transaction                                           |
+| The ZEC arrived  | 1Click reports success, and that block has a verified payout of at least the promised ZEC to the invoice's address, at a time that fits | A refunded swap, and an older or later payout to the address                                  |
 
 - **Times:** the payout may be 15 minutes before the USDT, because its time is estimated from nearby
   blocks, and up to a day after it. The USDT may be a day before the invoice, because that date comes
   from a clock that can be wrong.
+- **Price:** the payout must be worth at least 96% of the USDT, and about 98% is normal. Whoever asks
+  1Click for a quote can add a fee of up to 5% for themselves, which 1Click does not sign.
+- **Block:** Zcash can replace its newest blocks, so the payout may be up to 10 blocks away.
 - **Sender:** anyone may pay. The page says so if the USDT came from another wallet than the refund
   address in the quote, and shows the wallet that paid.
 - **No answer is not a failure.** If a server is down, the page says that it could not finish, and
@@ -163,17 +166,18 @@ browser checks three facts, and only all three together mean "paid":
 
 A receipt does not prove:
 
+- **That its sender has anything to do with it.** Anyone can make a receipt for any payment, because
+  1Click and the chains publish all of its data.
 - **Who the people are**, or whose address it is. The name, the note, and the date of the invoice are
   not signed, so whoever makes the link can change them.
 - **That it is a separate payment.** Two receipts can show the same transaction. No signature ties
-  the payout to the transfer either: if an address is used again, one payout can appear in the
-  receipts of two payments when 1Click refunded one of them. A new address for each invoice prevents
-  that.
+  the payout to the transfer either: if an address is used again, two receipts can point to the same
+  payout. A new address for each invoice prevents that.
 - **That the public servers are honest.** After an hour or two, only one BNB Chain server still has
   the result of a transaction. The page links to two public explorers for a second opinion.
 
-A receipt stays valid as long as 1Click keeps its signing key and format. A printed copy proves
-nothing by itself, so it contains the link.
+A receipt can be checked as long as 1Click keeps its signing key, its format, and the status of the
+swap. A printed copy proves nothing by itself, so it contains the link.
 
 ### Cash-out
 
@@ -214,17 +218,17 @@ page advises against that.
 
 ## Who sees what
 
-| Who                                    | Learns                                                                                                     |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Our server, Cloudflare                 | An IP address opened the site. No address, amount, or invoice                                              |
-| Zcash light servers                    | An IP address asked for the bridge's newest transactions, or, for a receipt, for a fixed part of the chain |
-| Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                                                 |
-| Everyone, on Zcash                     | The ZEC amount and the invoice's address                                                                   |
-| NEAR Intents 1Click                    | Both sides of a payment or a cash-out, and the IP address of whoever makes it                              |
-| Two public BNB Chain servers           | An IP address, and the transaction hash of a receipt that is opened                                        |
-| Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address                          |
-| Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address                            |
-| Anyone with an invoice link            | Everything in that invoice                                                                                 |
+| Who                                    | Learns                                                                                                                                                                                                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Our server, Cloudflare                 | An IP address opened a page, such as the one for payments, and when. No address, amount, or invoice                                                                                                                               |
+| Zcash light servers                    | An IP address asked for the bridge's newest transactions, or, for a receipt, for a fixed part of the chain. While a payment is delivered the payer's browser asks every 20 seconds, so the last time can show which payout it was |
+| Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                                                                                                                                                                        |
+| Everyone, on Zcash                     | The ZEC amount and the invoice's address                                                                                                                                                                                          |
+| NEAR Intents 1Click                    | Both sides of a payment or a cash-out, and the IP address of whoever makes it or opens its receipt. Also each account with enough USDT that a payer connects, even without paying                                                 |
+| Two public BNB Chain servers           | An IP address, and the transaction hash of a payment that is late or of a receipt that is opened                                                                                                                                  |
+| Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address                                                                                                                                                 |
+| Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address                                                                                                                                                   |
+| Anyone with an invoice link            | Everything in that invoice                                                                                                                                                                                                        |
 
 **What NoSnitch does not hide:** the link between a payer's wallet and one invoice. NEAR Intents
 publishes it.
@@ -233,8 +237,9 @@ publishes it.
 does not connect it to the others. A client who knows one does not see the others, the balance, or
 where the ZEC goes next. Invoices paid from the same wallet can still be linked through that wallet.
 
-A Content Security Policy limits the pages to the services in this document, so the browser blocks any
-script that tries to send data elsewhere.
+A Content Security Policy lets the pages request only the services in this document. It cannot stop a
+bad script from opening another site with data in its link. So the pages load no script from any
+other site.
 
 ## What is verified
 

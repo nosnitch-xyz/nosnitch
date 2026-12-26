@@ -8,7 +8,7 @@ import { base58 } from "@scure/base";
 import vectors from "../../../../packages/zcash/src/test-vectors/unified-address.json" with {
   type: "json",
 };
-import { openQuote } from "../lib/one-click/index.ts";
+import { openQuote, type SwapStatus } from "../lib/one-click/index.ts";
 import type { Receipt } from "../lib/receipt-link.ts";
 import { type Facts, judge, type SentUsdt, verdictOf } from "./judge.ts";
 import { rangeAround } from "./payouts-around.ts";
@@ -81,6 +81,11 @@ const sent: SentUsdt & { status: "succeeded"; block: number } = {
   time: SENT_AT,
 };
 
+function swap(status: Exclude<SwapStatus["status"], "NOT_FOUND">): SwapStatus {
+  const amounts = { deposited: null, amountIn: null, amountOut: null, refunded: null };
+  return { status, ...amounts, originTxs: [], destinationTxs: [] };
+}
+
 function payoutTo(to: string, change: Partial<MinedPayout> = {}): MinedPayout {
   const parsed = parseAddress(to);
   assert.ok(parsed?.kind === "shielded" && parsed.orchard);
@@ -92,7 +97,8 @@ function check(changes: { receipt?: Partial<Receipt>; facts?: Partial<Facts> } =
   const claimed = { ...receipt, ...changes.receipt };
   const quote = openQuote(claimed.quote, testKey);
   const payouts = [payoutTo(otherAddress), payoutTo(address)];
-  const checks = judge(claimed, { quote, transfer: sent, payouts, ...changes.facts });
+  const facts = { quote, transfer: sent, swap: swap("SUCCESS"), payouts, ...changes.facts };
+  const checks = judge(claimed, facts);
   return { ...checks, verdict: verdictOf(checks) };
 }
 
@@ -104,11 +110,12 @@ test("accepts a receipt when all three facts fit", () => {
   assert.ok(payout.status === "passed" && payout.fact.zatoshi === 250_000_000n);
 });
 
-test("accepts another sender, too much USDT, and a payout time that is a bit early", () => {
+test("accepts another sender, too much USDT, and a payout that moved a bit", () => {
   for (const facts of [
     { transfer: { ...sent, from: `0x${"d0".repeat(20)}` } },
     { transfer: { ...sent, amount: 2000n * USDT } },
     { payouts: [payoutTo(address, { time: SENT_AT - 10 * MINUTE })] },
+    { payouts: [payoutTo(address, { height: HEIGHT + 1 })] }, // Zcash replaced the block
   ])
     assert.equal(check({ facts }).verdict, "paid");
 });
@@ -121,6 +128,7 @@ test("rejects a quote that is changed, or for another invoice, and looks no furt
     [{ quote: receipt.quote.replace(address, otherAddress) }, /signature/],
     [{ quote: signQuote({ recipient: otherAddress }) }, /another ZEC address/],
     [{ invoice: { ...invoice, address: otherAddress } }, /another ZEC address/],
+    [{ quote: signQuote({ amountOutUsd: "1190.0" }) }, /only 95% of the value/],
     [{ quote: smaller }, /for 20 USDT, but the invoice says 1250.00 USDT/],
     [{ invoice: { ...invoice, amount: "1250.01" } }, /for 1250 USDT/],
   ] as const) {
@@ -151,7 +159,7 @@ test("rejects a payout that does not belong to this payment", () => {
   for (const [payouts, reason] of [
     [[], /no payout/],
     [[payoutTo(otherAddress)], /no payout/],
-    [[payoutTo(address, { height: HEIGHT + 1 })], /no payout/],
+    [[payoutTo(address, { height: HEIGHT + 11 })], /no payout/],
     [[payoutTo(address, { zatoshi: 247_499_999n })], /^Only 2.47499999 ZEC arrived.*2.475 ZEC/],
     [[payoutTo(address, { time: SENT_AT - 20 * MINUTE })], /before the USDT was sent/],
     [[payoutTo(address, { time: SENT_AT + 25 * 60 * MINUTE })], /more than a day after/],
@@ -160,6 +168,20 @@ test("rejects a payout that does not belong to this payment", () => {
     assert.ok(checks.payout.status === "failed");
     assert.match(checks.payout.reason, reason);
     assert.equal(checks.verdict, "failed");
+  }
+});
+
+test("rejects a real payout when 1Click did not finish this swap", () => {
+  for (const [status, reason] of [
+    ["REFUNDED", /sent the USDT back/],
+    ["FAILED", /failed/],
+    ["PROCESSING", /hasn’t finished/],
+    ["PENDING_DEPOSIT", /hasn’t finished/],
+  ] as const) {
+    const { payout, verdict } = check({ facts: { swap: swap(status) } });
+    assert.ok(payout.status === "failed");
+    assert.match(payout.reason, reason);
+    assert.equal(verdict, "failed");
   }
 });
 
@@ -174,6 +196,9 @@ test("never says paid or failed while an answer is missing", () => {
     [{ transfer: "reading" }, ["reading", "reading"], "reading"],
     [{ payouts: "reading" }, ["passed", "reading"], "reading"],
     [{ transfer: "unavailable" }, ["unavailable", "passed"], "unfinished"],
+    [{ swap: "reading" }, ["passed", "reading"], "reading"],
+    [{ swap: "unavailable" }, ["passed", "unavailable"], "unfinished"],
+    [{ swap: { status: "NOT_FOUND" } }, ["passed", "unavailable"], "unfinished"],
     [{ payouts: "unavailable" }, ["passed", "unavailable"], "unfinished"],
     [{ transfer: { status: "not-found" }, payouts: "reading" }, ["failed", "reading"], "failed"],
   ] as const) {

@@ -45,10 +45,11 @@ interface PaperProps {
 
 /** The receipt as a document. What a check did not confirm is left out or called a claim. */
 export function Paper({ receipt, checks, verdict }: Readonly<PaperProps>) {
-  const { invoice, transfer: hash, height } = receipt;
+  const { invoice, transfer: hash } = receipt;
   const quote = checks.quote.status === "passed" ? checks.quote.fact : null;
   const sent = checks.transfer.status === "passed" ? checks.transfer.fact : null;
   const payout = checks.payout.status === "passed" ? checks.payout.fact : null;
+  const height = payout?.height ?? receipt.height;
   return (
     <Column as="section" aria-labelledby="paper-title" className={styles.paper} fillWidth gap="24">
       <Row fillWidth wrap horizontal="between" vertical="center" gap="16">

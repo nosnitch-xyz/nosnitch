@@ -13,6 +13,10 @@ export function Meaning() {
       </Text>
       <List as="ul" gap="8">
         <ListItem>
+          Whether the person who sent you this link has anything to do with it. Anyone can make a
+          receipt for any payment, because all of its data is public.
+        </ListItem>
+        <ListItem>
           Who the people are. Wallets have no names. If you got paid, check that the ZEC address is
           yours. If not, ask whose it is.
         </ListItem>

@@ -15,13 +15,18 @@ function ready(newestBlocks: "reading" | "included" | "missing"): HistoryState {
 
 test("counts past payouts, even before the newest blocks are there", () => {
   for (const state of [ready("reading"), ready("included"), ready("missing")])
-    assert.deepEqual(checkAddress(state, paid), { status: "used", payouts: 2 });
+    assert.deepEqual(checkAddress(state, paid, true), { status: "used", payouts: 2 });
 });
 
 test("calls an address unused only after a complete check", () => {
-  assert.equal(checkAddress(ready("included"), fresh).status, "unused");
-  assert.equal(checkAddress(ready("missing"), fresh).status, "incomplete");
-  assert.equal(checkAddress(ready("reading"), fresh).status, "checking");
-  assert.equal(checkAddress({ status: "loading" }, fresh).status, "checking");
-  assert.equal(checkAddress({ status: "failed" }, fresh).status, "failed");
+  assert.equal(checkAddress(ready("included"), fresh, false).status, "unused");
+  assert.equal(checkAddress(ready("missing"), fresh, false).status, "incomplete");
+  assert.equal(checkAddress(ready("reading"), fresh, false).status, "checking");
+  assert.equal(checkAddress({ status: "loading" }, fresh, false).status, "checking");
+  assert.equal(checkAddress({ status: "failed" }, fresh, false).status, "failed");
+});
+
+test("knows an address that this browser used, whatever the network says", () => {
+  for (const state of [ready("included"), { status: "loading" }, { status: "failed" }] as const)
+    assert.equal(checkAddress(state, fresh, true).status, "reused");
 });

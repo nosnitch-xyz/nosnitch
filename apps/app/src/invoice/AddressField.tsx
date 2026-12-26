@@ -32,6 +32,14 @@ function Notice({ check, retry }: NoticeProps) {
         <Text onBackground="neutral-medium">This address isn’t in any bridge payout we read.</Text>
       </Row>
     );
+  if (check.status === "reused")
+    return (
+      <Feedback
+        tone="warning"
+        title="You already used this address in this browser"
+        description="Anyone could link the new payment to the other invoice or cash-out. And a client who paid the other invoice can’t pay this one. Use a new address from your wallet instead."
+      />
+    );
   if (check.status === "used")
     return (
       <Feedback
