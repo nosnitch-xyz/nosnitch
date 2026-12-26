@@ -1,7 +1,7 @@
 import { Button, Column, Feedback, Input } from "@once-ui-system/core";
 import { type SubmitEvent, useState } from "react";
 import { type Price, previewSwap, type Swap } from "../lib/one-click/index.ts";
-import { parseZec, recipientError, refundError } from "./fields.ts";
+import { parseZec, recipientError, refundError, shortenRefund } from "./fields.ts";
 import { PriceReview } from "./PriceReview.tsx";
 import { RefundField } from "./RefundField.tsx";
 import { problemText } from "./texts.ts";
@@ -42,7 +42,7 @@ export function CashOutForm() {
     if (invalid || !amount || isLoading) return;
     setAsked(text);
     setLastAnswer(null);
-    const swap: Swap = { from: "ZEC", amount, recipient, refundTo };
+    const swap: Swap = { from: "ZEC", amount, recipient, refundTo: shortenRefund(refundTo) };
     try {
       setLastAnswer({ text, swap, price: await previewSwap(swap) });
     } catch (reason) {
@@ -96,7 +96,13 @@ export function CashOutForm() {
           </div>
         </Column>
       </form>
-      {answer && "price" in answer && <PriceReview swap={answer.swap} price={answer.price} />}
+      {answer && "price" in answer && (
+        <PriceReview
+          swap={answer.swap}
+          price={answer.price}
+          isRefundShortened={answer.swap.refundTo !== refundTo}
+        />
+      )}
     </>
   );
 }

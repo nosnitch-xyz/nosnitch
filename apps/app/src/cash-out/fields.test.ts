@@ -1,7 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseZec, paymentRequest, plainZec, recipientError, refundError } from "./fields.ts";
+import { hexToBytes } from "@noble/hashes/utils.js";
+import { orchardAddress } from "@nosnitch/zcash";
+import {
+  parseZec,
+  paymentRequest,
+  plainZec,
+  recipientError,
+  refundError,
+  shortenRefund,
+} from "./fields.ts";
 
+/** An official example with Orchard, Sapling and transparent receivers. */
+const ADDRESS = {
+  unified:
+    "u1pg2aaph7jp8rpf6yhsza25722sg5fcn3vaca6ze27hqjw7jvvhhuxkpcg0ge9xh6drsgdkda8qjq5chpehkcpxf87rnjryjqwymdheptpvnljqqrjqzjwkc2ma6hcq666kgwfytxwac8eyex6ndgr6ezte66706e3vaqrd25dzvzkc69kw0jgywtd0cmq52q5lkw6uh7hyvzjse8ksx",
+  orchard: "cecbe5e689a453a3fe10ccf7617e6c1fb382819d7fc9200a1f42092ac84a30378f8c1fb90dff71a6d5042d",
+};
 const T_ADDRESS = "t1KfwsnwJeNRVjQGBDZhwKskpQbih2qx5Ua";
 
 test("reads amounts of ZEC exactly", () => {
@@ -61,4 +76,11 @@ test("takes a refund address only if 1Click can pay it", () => {
   assert.match(refundError(sapling) ?? "", /u1/);
   assert.match(refundError("t1KfwsnwJeNRVjQGBDZhwKskpQbih2qx5Ub") ?? "", /valid/);
   assert.ok(refundError(""));
+});
+
+test("publishes only the Orchard part of a refund address", () => {
+  const { unified, orchard } = ADDRESS;
+  assert.equal(shortenRefund(unified), orchardAddress(hexToBytes(orchard)));
+  assert.equal(shortenRefund(orchardAddress(hexToBytes(orchard))), shortenRefund(unified));
+  assert.equal(shortenRefund(T_ADDRESS), T_ADDRESS);
 });

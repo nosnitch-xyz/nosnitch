@@ -1,12 +1,12 @@
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { parseAddress } from "@nosnitch/zcash";
+import { orchardAddress, parseAddress } from "@nosnitch/zcash";
+import { USDT } from "../lib/bnb-chain/index.ts";
 
 const ZEC_DECIMALS = 8;
 const ZEC_AMOUNT = /^(\d{1,8})(?:\.(\d{1,8}))?$/;
 const BNB_ADDRESS = /^0x[\da-f]{40}$/i;
 const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
-const USDT_CONTRACT = "0x55d398326f99059ff775485246999027b3197955";
 
 /** Reads an amount of ZEC that someone typed. Returns null unless it is clear and above zero. */
 export function parseZec(text: string): bigint | null {
@@ -47,7 +47,7 @@ export function recipientError(address: string): string | null {
   const isMixed = digits !== digits.toLowerCase() && digits !== digits.toUpperCase();
   if (isMixed && address !== withChecksum(address))
     return "This address has a typo. Copy it again from your wallet.";
-  if ([ZERO_ADDRESS, USDT_CONTRACT].includes(address.toLowerCase()))
+  if ([ZERO_ADDRESS, USDT].includes(address.toLowerCase()))
     return "Nobody can use USDT at this address. Enter an address from your own wallet.";
   return null;
 }
@@ -61,4 +61,10 @@ export function refundError(text: string): string | null {
   if (address.kind === "shielded" && !address.orchard)
     return "1Click can’t send a refund to this type of address. Use one that starts with u1.";
   return null;
+}
+
+/** Keeps only the Orchard part of a refund address, because 1Click publishes all of it. */
+export function shortenRefund(text: string): string {
+  const address = parseAddress(text);
+  return address?.kind === "shielded" && address.orchard ? orchardAddress(address.orchard) : text;
 }

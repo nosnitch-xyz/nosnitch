@@ -7,7 +7,14 @@ import { startCashOut } from "./cash-out.ts";
 import { Panel } from "./Panel.tsx";
 import { problemText, showUsdt } from "./texts.ts";
 
-export function PriceReview({ swap, price }: Readonly<{ swap: Swap; price: Price }>) {
+interface PriceReviewProps {
+  swap: Swap;
+  price: Price;
+  /** The refund address in the swap is not the text that the user entered. */
+  isRefundShortened: boolean;
+}
+
+export function PriceReview({ swap, price, isRefundShortened }: Readonly<PriceReviewProps>) {
   const [isStarting, setIsStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -34,6 +41,12 @@ export function PriceReview({ swap, price }: Readonly<{ swap: Swap; price: Price
         Anyone will be able to read the amount, <Exposed>{formatZec(swap.amount)}</Exposed>, the
         address that gets the USDT, and your refund address. 1Click’s explorer publishes them.
       </Text>
+      {isRefundShortened && (
+        <Text>
+          Your refund address will look different, because we keep only its Orchard part. The rest
+          doesn’t become public, and refunds still reach the same wallet.
+        </Text>
+      )}
       <Text>
         What stays covered, if you send from a shielded balance: the payments this ZEC came from{" "}
         <Redacted label="not public" />

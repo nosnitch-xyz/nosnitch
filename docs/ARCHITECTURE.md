@@ -31,6 +31,7 @@ flowchart LR
   zcash[Zcash light servers]
   oneclick[NEAR Intents 1Click]
   wallet[BNB Chain wallet]
+  noir[NoirWallet]
 
   landing --> web
   app -->|sites, history.bin| web
@@ -38,14 +39,15 @@ flowchart LR
   job --> volume
   job -->|all bridge payouts| zcash
   app -->|newest bridge payouts| zcash
-  app -.->|planned: quote, status| oneclick
+  app -->|quote, status| oneclick
   app -.->|planned: USDT transfer| wallet
+  app -->|ZEC transfer| noir
 ```
 
 | Part             | Responsibility                                                            |
 | ---------------- | ------------------------------------------------------------------------- |
 | `apps/landing`   | Explains the leak. Static HTML, no JavaScript                             |
-| `apps/app`       | The product. One folder per feature: `check`, then `invoice`, `receipt`   |
+| `apps/app`       | The product. One folder per feature, such as `check` or `cash-out`        |
 | `apps/history`   | Writes `history.bin`: every past payout, 24 bytes each                    |
 | `packages/zcash` | Reads and verifies Zcash data. No UI, and it runs in Node.js and browsers |
 
@@ -155,7 +157,8 @@ address, and USDT arrives at a BNB Chain address they choose.
 1Click does not sign its status, and the app does not check the USDT transfer itself.
 
 The deposit address is transparent. Everyone can read the amount on Zcash, and the NEAR Intents
-explorer adds the BNB Chain address and the refund address. A payment from a shielded balance does not
+explorer adds the BNB Chain address and the refund address, of which the app keeps only the Orchard
+receiver. A payment from a shielded balance does not
 show which payments the ZEC came from. An amount equal to a recent invoice still suggests it, so the
 page advises against that.
 
@@ -167,9 +170,10 @@ page advises against that.
 | Zcash light servers                    | An IP address asked for the bridge's newest transactions                          |
 | Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                        |
 | Everyone, on Zcash                     | The ZEC amount and the invoice's address                                          |
-| NEAR Intents 1Click                    | Both sides of the payment, and the payer's IP address                             |
+| NEAR Intents 1Click                    | Both sides of a payment or a cash-out, and the IP address of whoever makes it     |
 | Two public BNB Chain servers           | An IP address, and the transaction hash of a receipt that is opened               |
 | Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address |
+| Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address   |
 | Anyone with an invoice link            | Everything in that invoice                                                        |
 
 **What NoSnitch does not hide:** the link between a payer's wallet and one invoice. NEAR Intents
