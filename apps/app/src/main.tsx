@@ -21,6 +21,7 @@ const PAGES: Record<string, Page> = {
   "/": { title: "Snitch Check", nav: true, Content: SnitchCheck },
   "/cash-out": { title: "Cash out", Content: lazy(() => import("./cash-out/CashOut.tsx")) },
   "/invoice": { title: "New invoice", Content: lazy(() => import("./invoice/NewInvoice.tsx")) },
+  "/receipt": { title: "Receipt", Content: lazy(() => import("./receipt/ReceiptPage.tsx")) },
 };
 const NOT_FOUND: Page = { title: "Page not found", Content: lazy(() => import("./NotFound.tsx")) };
 

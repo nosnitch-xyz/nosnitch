@@ -1,4 +1,5 @@
 import { parseAddress } from "@nosnitch/zcash";
+import { readFields, writeFields } from "./link-fields.ts";
 
 /**
  * Everything in an invoice comes from its link, and anyone can make a link with any name in it.
@@ -24,9 +25,6 @@ export const MAX_USDT = 100_000;
 export const MAX_FROM_LENGTH = 60;
 export const MAX_NOTE_LENGTH = 140;
 
-const VERSION = "1";
-const MAX_DATA_LENGTH = 4000;
-const CHECKSUM_LENGTH = 4;
 const AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 const TIMESTAMP = /^[1-9]\d{9}$/;
 // Control, formatting, and bidirectional characters, which can make a text look like another one.
@@ -62,51 +60,9 @@ export function amountError(text: string): string | null {
   return null;
 }
 
-/** CRC-32. It finds damage, not fraud: anyone can make a valid link. */
-function checksum(bytes: Uint8Array): Uint8Array {
-  let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-  }
-  const result = new Uint8Array(CHECKSUM_LENGTH);
-  new DataView(result.buffer).setUint32(0, ~crc);
-  return result;
-}
-
-// Base 36 has only letters and digits. Chat apps treat characters like "_", "-", and "." in a link
-// as formatting, turn them into others, or leave them out at the end.
-function toBase36(bytes: Uint8Array): string {
-  return bytes.reduce((number, byte) => number * 256n + BigInt(byte), 0n).toString(36);
-}
-
-function fromBase36(text: string): Uint8Array {
-  let number = 0n;
-  for (const digit of text) number = number * 36n + BigInt(Number.parseInt(digit, 36));
-  const bytes: number[] = [];
-  for (; number > 0n; number /= 256n) bytes.push(Number(number % 256n));
-  return Uint8Array.from(bytes.toReversed());
-}
-
-function readText(data: string): string | null {
-  const bytes = fromBase36(data);
-  const text = bytes.subarray(0, -CHECKSUM_LENGTH);
-  const isIntact = checksum(text).every((byte, i) => byte === bytes[text.length + i]);
-  try {
-    return isIntact ? new TextDecoder("utf-8", { fatal: true }).decode(text) : null;
-  } catch {
-    // The decoder throws on bytes that are not UTF-8.
-    return null;
-  }
-}
-
 /** Reads the part of an invoice link after "#". Returns null unless every field is valid. */
 export function decodeInvoice(fragment: string): Invoice | null {
-  // Stops at the first other character, because clients add punctuation or tracking to a link.
-  const [data = ""] = /^[\da-z]+/i.exec(fragment.replace(/^#/, "")) ?? [];
-  if (!data.startsWith(VERSION) || data.length > MAX_DATA_LENGTH) return null;
-
-  const fields = readText(data.slice(VERSION.length))?.split("\n") ?? [];
+  const fields = readFields(fragment);
   const [created = "", address = "", amount = "", from = "", note = ""] = fields;
   const isValid =
     fields.length === 5 &&
@@ -122,8 +78,7 @@ export function decodeInvoice(fragment: string): Invoice | null {
 /** Writes an invoice as the part of its link after "#". Throws if the link could not be read back. */
 export function encodeInvoice(invoice: Invoice): string {
   const { address, amount, created, from, note } = invoice;
-  const text = new TextEncoder().encode([created, address, amount, from, note].join("\n"));
-  const fragment = VERSION + toBase36(Uint8Array.of(...text, ...checksum(text)));
+  const fragment = writeFields([String(created), address, amount, from, note]);
   if (!decodeInvoice(fragment)) throw new RangeError("The invoice has a field that is not valid");
   return fragment;
 }
