@@ -20,7 +20,19 @@ function expand(round: number, data: Uint8Array, length: number): Uint8Array {
   return concatBytes(...blocks).subarray(0, length);
 }
 
-/** Reverses F4Jumble, the scrambling step of unified addresses (ZIP 316). */
+/** F4Jumble, the scrambling step of unified addresses (ZIP 316). */
+export function jumble(message: Uint8Array): Uint8Array {
+  const split = Math.min(HASH_LENGTH, Math.floor(message.length / 2));
+  const a = message.subarray(0, split);
+  const b = message.subarray(split);
+  const x = xor(b, expand(0, a, b.length));
+  const y = xor(a, hash("H", 0, 0, x, split));
+  const d = xor(x, expand(1, y, x.length));
+  const c = xor(y, hash("H", 1, 0, d, split));
+  return concatBytes(c, d);
+}
+
+/** Reverses F4Jumble. */
 export function unjumble(message: Uint8Array): Uint8Array {
   const split = Math.min(HASH_LENGTH, Math.floor(message.length / 2));
   const c = message.subarray(0, split);

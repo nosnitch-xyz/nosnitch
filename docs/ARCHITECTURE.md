@@ -69,6 +69,9 @@ An invoice is a link. The ZEC address, amount, and note are in the part after `#
 not send to servers. The person getting paid adds a new shielded address from their own wallet to
 each invoice.
 
+The app keeps only the Orchard receiver of that address, because 1Click publishes all of it. Another
+receiver could link invoices to each other.
+
 ```mermaid
 sequenceDiagram
   participant P as Payer's browser

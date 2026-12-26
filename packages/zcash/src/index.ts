@@ -1,4 +1,4 @@
-export { type Address, parseAddress } from "./address.ts";
+export { type Address, orchardAddress, parseAddress } from "./address.ts";
 export { bridgePayouts, chainHeight, FIRST_PAYOUT_HEIGHT, type MinedPayout } from "./bridge.ts";
 export {
   emptyHistory,

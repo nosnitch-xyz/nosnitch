@@ -1,4 +1,4 @@
-import { parseAddress } from "@nosnitch/zcash";
+import { orchardAddress, parseAddress } from "@nosnitch/zcash";
 import { Button, Column, Input } from "@once-ui-system/core";
 import { type SubmitEvent, useMemo, useState } from "react";
 import { formatCount } from "../format.ts";
@@ -35,12 +35,11 @@ export default function NewInvoice() {
     amount: wasSubmitted ? errors.amount : null,
   };
 
-  const check = useMemo(() => {
+  const orchard = useMemo(() => {
     const parsed = parseAddress(address);
-    return parsed?.kind === "shielded" && parsed.orchard
-      ? checkAddress(state, parsed.orchard)
-      : null;
-  }, [address, state]);
+    return parsed?.kind === "shielded" ? parsed.orchard : null;
+  }, [address]);
+  const check = useMemo(() => orchard && checkAddress(state, orchard), [orchard, state]);
   const isChecking = check?.status === "checking";
 
   const edit = (field: keyof typeof EMPTY) => (value: string) => {
@@ -52,9 +51,10 @@ export default function NewInvoice() {
     setWasSubmitted(true);
     const invalid = (["address", "amount"] as const).find((field) => errors[field]);
     if (invalid) document.getElementById(invalid)?.focus();
-    else if (!isChecking)
+    else if (orchard && !isChecking)
       setInvoice({
-        address,
+        // 1Click publishes the whole address. Another part of it could link this invoice to others.
+        address: orchardAddress(orchard),
         amount,
         created: Math.floor(Date.now() / 1000),
         from: text.from.trim(),
@@ -115,7 +115,7 @@ export default function NewInvoice() {
           </Button>
         </Column>
       </form>
-      {invoice && <InvoiceLink key={invoice.created} invoice={invoice} />}
+      {invoice && <InvoiceLink key={invoice.created} invoice={invoice} pastedAddress={address} />}
     </>
   );
 }
