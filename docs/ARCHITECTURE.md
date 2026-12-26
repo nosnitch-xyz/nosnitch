@@ -1,0 +1,212 @@
+# Architecture
+
+NoSnitch is two static sites and one scheduled job. There is no API, no database, no account, and no
+smart contract. Everything that involves a user's address, invoice, or payment happens in the
+browser.
+
+Snitch Check, the landing page, and the job exist today. Parts marked _planned_ are designed but not
+built.
+
+## Principles
+
+1. **We cannot leak what we never receive.** No address, amount, or invoice reaches our server.
+2. **A check asks everyone's question, not the user's.** The browser requests only data that is the
+   same for every visitor, and compares it on the device.
+3. **Never overstate privacy.** The app says what stays public, and which period an answer covers.
+4. **Fail closed with money.** If a check cannot run, the payment does not start.
+
+## System
+
+```mermaid
+flowchart LR
+  subgraph device [Visitor's browser]
+    landing[Landing page]
+    app[App]
+  end
+  subgraph vps [Our server]
+    web[web: static files]
+    volume[(history.bin)]
+    job[history: hourly job]
+  end
+  zcash[Zcash light servers]
+  oneclick[NEAR Intents 1Click]
+  wallet[BNB Chain wallet]
+
+  landing --> web
+  app -->|sites, history.bin| web
+  web --- volume
+  job --> volume
+  job -->|all bridge payouts| zcash
+  app -->|newest bridge payouts| zcash
+  app -.->|planned: quote, status| oneclick
+  app -.->|planned: USDT transfer| wallet
+```
+
+| Part             | Responsibility                                                            |
+| ---------------- | ------------------------------------------------------------------------- |
+| `apps/landing`   | Explains the leak. Static HTML, no JavaScript                             |
+| `apps/app`       | The product. One folder per feature: `check`, then `invoice`, `receipt`   |
+| `apps/history`   | Writes `history.bin`: every past payout, 24 bytes each                    |
+| `packages/zcash` | Reads and verifies Zcash data. No UI, and it runs in Node.js and browsers |
+
+Dependencies point one way: apps import packages, and features do not import each other. Code moves
+to a package when a second app needs it.
+
+## Data flows
+
+### Snitch Check
+
+1. The page downloads `history.bin`, the same file for every visitor.
+2. It asks a light server for the newest transactions of the _bridge_ address, starting where the
+   file ends.
+3. The visitor pastes an address. The page compares it with the payouts on the device.
+
+The file stores a hash of each receiver, so it is not a ready-made list of addresses.
+
+### Invoice and payment (planned)
+
+An invoice is a link. The ZEC address, amount, and note are in the part after `#`, which browsers do
+not send to servers. The person getting paid adds a new shielded address from their own wallet to
+each invoice.
+
+```mermaid
+sequenceDiagram
+  participant P as Payer's browser
+  participant W as Payer's wallet
+  participant B as BNB Chain
+  participant N as NEAR Intents 1Click
+  participant Z as Zcash
+  P->>Z: Is there already a payout to this invoice?
+  P->>W: Connect
+  P->>B: Is the payer sanctioned? (contract read)
+  P->>N: Quote: USDT to ZEC, refund to the payer
+  N-->>P: Signed quote with a deposit address
+  P->>P: Check the signature
+  P->>P: Save the quote
+  P->>W: Send USDT to the deposit address
+  W->>B: Transfer
+  loop Until the payment is final
+    P->>N: Status of the deposit
+  end
+  N->>Z: Shielded payout to the invoice address
+  P->>Z: Find and verify the payout
+```
+
+- The signed quote is saved _before_ the wallet opens, so a closed tab does not lose a payment.
+- The send button locks shortly before the quote expires.
+- An invoice that already has a payout shows as paid and offers no second payment.
+- The person getting paid opens the same link to see whether it is paid. No server notifies them.
+- Cloudflare refuses the payment page in countries that the 1Click terms exclude.
+
+| 1Click status                    | What the app shows                                   |
+| -------------------------------- | ---------------------------------------------------- |
+| `PENDING_DEPOSIT`                | Waiting for the transfer                             |
+| `KNOWN_DEPOSIT_TX`, `PROCESSING` | On its way                                           |
+| `SUCCESS`                        | Paid, once the payout is also verified on Zcash      |
+| `INCOMPLETE_DEPOSIT`             | Too little arrived: how much is missing              |
+| `REFUNDED`                       | Not paid, and the USDT is back in the payer's wallet |
+| `FAILED`                         | Not paid, with the deposit address for support       |
+
+### Receipt (planned)
+
+A receipt is also a link. The payer's browser makes it after the payment, and it holds three pieces of
+evidence that any browser can check:
+
+1. **1Click's signed quote** ties the deposit address to the invoice's ZEC address. Changing an
+   address or an amount breaks the signature.
+2. **The BNB Chain transaction** shows that the USDT reached that deposit address.
+3. **The Zcash payout** shows that the ZEC reached the invoice's address.
+
+The reader relies on two public chains and one signature, not on us or on whoever sent the receipt.
+No viewing key is involved.
+
+### Cash-out (planned)
+
+The same exchange in the other direction. The user sends ZEC from their own wallet to a deposit
+address, and USDT arrives at a BNB Chain address they choose.
+
+## Who sees what
+
+| Who                                    | Learns                                                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| Our server, Cloudflare                 | An IP address opened the site. No address, amount, or invoice                     |
+| Zcash light servers                    | An IP address asked for the bridge's newest transactions                          |
+| Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                        |
+| Everyone, on Zcash                     | The ZEC amount and the invoice's address                                          |
+| NEAR Intents 1Click                    | Both sides of the payment, and the payer's IP address                             |
+| Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address |
+| Anyone with an invoice link            | Everything in that invoice                                                        |
+
+**What NoSnitch does not hide:** the link between a payer's wallet and one invoice. NEAR Intents
+publishes it.
+
+**What it does hide:** everything around that invoice. Each one has its own address, so the address
+does not connect it to the others. A client who knows one does not see the others, the balance, or
+where the ZEC goes next. Invoices paid from the same wallet can still be linked through that wallet.
+
+_Planned:_ a Content Security Policy limits the pages to the services in this document, so the browser
+blocks any script that tries to send data elsewhere.
+
+## What is verified
+
+| Claim                                      | Checked by                                                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| The list of transactions is complete       | The server's final status. A cut-off answer is an error                                                        |
+| A payout is real                           | Its note commitment. _Not implemented yet_, see [issue 15](https://github.com/nosnitch-xyz/nosnitch/issues/15) |
+| The deposit address belongs to the invoice | 1Click's signature on the quote                                                                                |
+| The payer is not sanctioned                | The sanctions contract on BNB Chain. No answer means no payment                                                |
+
+Until issue 15 is done, someone could add a made-up payout to the history. Receipts are not built
+before that.
+
+The light servers are trusted to list every transaction. NoSnitch does not verify the chain itself.
+
+## When something fails
+
+| Failure                        | Result                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| One light server is down       | The other one answers                                                              |
+| Both are down                  | The page answers from the file and says which period it covers                     |
+| The job stops                  | The last file stays online, browsers read more blocks, and the job turns unhealthy |
+| An unknown transaction version | The job stops instead of skipping payouts                                          |
+| 1Click is down (planned)       | No payment can start. A running one resumes when the page is reopened              |
+| The quote expires (planned)    | The app asks for a new one. A late transfer is refunded to the payer               |
+
+## Hosting (planned)
+
+```text
+browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS ──HTTP──▶ web container
+                                         Cloudflare IPs only        both sites, by host name
+                                                                         │ read-only
+                          Zcash light servers ◀── history container ──▶ volume
+```
+
+- One `compose.yaml` with two containers: `web` serves both sites, and `history` runs the job every
+  hour. They share one volume. The same file runs the whole system on a laptop.
+- Coolify builds and deploys every merge to `main`. Redeploying an earlier commit is the rollback.
+- There are no secrets and no environment variables.
+- The volume needs no backup. The job rebuilds it from the chain in about 4 minutes.
+- Access logs are off, so our server keeps no record of visitors. Cloudflare still handles every
+  request.
+
+## Decisions
+
+| Decision                        | Reason                                                                                                                  | Instead of                                              |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| No API                          | A server that answers questions about addresses learns the addresses                                                    | A lookup service on `api.nosnitch.xyz`                  |
+| One history file for everyone   | About 1.1 MB for four months, and a lookup takes milliseconds                                                           | Reading the chain in the browser, which takes minutes   |
+| Invoices in the link            | Nothing to store, leak, or delete                                                                                       | A database with a short link for each invoice           |
+| No smart contract               | A plain USDT transfer works in every wallet, with nothing to audit                                                      | An escrow or router contract                            |
+| 1Click without an API key       | It costs 0.25% of each payment, but a key in the browser would be public                                                | A key behind an API, which would then see every payment |
+| Public swaps                    | 1Click offers confidential swaps only with a key, and its documentation says the deposit and payout can still be paired | Promising a privacy that the swap does not give         |
+| Verify the note, not the sender | 39 of 113 sampled payouts were not signed with the bridge address's key                                                 | Accepting only transactions signed with that key        |
+| Our VPS and Coolify             | The job needs a schedule and a disk, and the team already runs both                                                     | Cloudflare Pages with a separate scheduler              |
+
+## Limits
+
+- Snitch Check covers one bridge, NEAR Intents. Other swap services are not checked.
+- History starts at block 3,467,876 on 1 September 2026, the first payout the light servers return.
+- The file grows with use, by about 9 kB a day so far. If it becomes too large for phones, it can be
+  split by month without changing the format.
+- If the bridge starts using a private key for its payouts, new payouts become unreadable. Snitch
+  Check would then only cover the past, and receipts would need another proof.
