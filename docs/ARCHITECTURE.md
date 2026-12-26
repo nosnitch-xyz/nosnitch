@@ -78,7 +78,7 @@ sequenceDiagram
   participant Z as Zcash
   P->>Z: Is there already a payout to this invoice?
   P->>W: Connect
-  P->>B: Is the payer sanctioned? (contract read)
+  P->>B: Is the payer on the sanctions list?
   P->>N: Quote: USDT to ZEC, refund to the payer
   N-->>P: Signed quote with a deposit address
   P->>P: Check the signature
@@ -134,6 +134,7 @@ address, and USDT arrives at a BNB Chain address they choose.
 | Everyone, on BNB Chain                 | The payer's wallet sent USDT to a one-time deposit address                        |
 | Everyone, on Zcash                     | The ZEC amount and the invoice's address                                          |
 | NEAR Intents 1Click                    | Both sides of the payment, and the payer's IP address                             |
+| Two public BNB Chain servers           | An IP address, and the transaction hash of a receipt that is opened               |
 | Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address |
 | Anyone with an invoice link            | Everything in that invoice                                                        |
 
@@ -155,7 +156,7 @@ blocks any script that tries to send data elsewhere.
 | A payout is real                           | Its receiver and amount reproduce the note commitment, which every Zcash node verifies          |
 | The receiver can find the payout           | Its one-time key and note format follow the protocol, so the receiver's wallet accepts the note |
 | The deposit address belongs to the invoice | 1Click's signature on the quote                                                                 |
-| The payer is not sanctioned                | The sanctions contract on BNB Chain. No answer means no payment                                 |
+| The payer is not on Chainalysis's list     | The list's contract on BNB Chain, read through the payer's wallet. No answer means no payment   |
 
 An output that fails one of the payout checks is skipped, so nobody can add a made-up payout or stop
 the job with a bad one. A note format we do not know is skipped too, because no wallet accepts it
@@ -169,14 +170,14 @@ The light servers are trusted to list every transaction. NoSnitch does not verif
 
 ## When something fails
 
-| Failure                        | Result                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| One light server is down       | The other one answers                                                              |
-| Both are down                  | The page answers from the file and says which period it covers                     |
-| The job stops                  | The last file stays online, browsers read more blocks, and the job turns unhealthy |
-| An unknown transaction version | The job stops instead of skipping payouts                                          |
-| 1Click is down (planned)       | No payment can start. A running one resumes when the page is reopened              |
-| The quote expires (planned)    | The app asks for a new one. A late transfer is refunded to the payer               |
+| Failure                        | Result                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| One light server is down       | The other one answers                                                                                         |
+| Both are down                  | The page answers from the file and says which period it covers                                                |
+| The job stops                  | The last file stays online, browsers read more blocks, and the job turns unhealthy                            |
+| An unknown transaction version | The job stops instead of skipping payouts                                                                     |
+| 1Click is down (planned)       | No payment can start. A running one resumes when the page is reopened                                         |
+| The quote expires (planned)    | The app asks for a new one. A transfer that comes late is refunded, but one that comes days later can be lost |
 
 ## Hosting (planned)
 
@@ -211,6 +212,8 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
 ## Limits
 
 - Snitch Check covers one bridge, NEAR Intents. Other swap services are not checked.
+- The sanctions list on BNB Chain does not contain every sanctioned address. 1Click also screens
+  payments itself.
 - History starts at block 3,467,876 on 1 September 2026, the first payout the light servers return.
 - The file grows with use, by about 9 kB a day so far. If it becomes too large for phones, it can be
   split by month without changing the format.
