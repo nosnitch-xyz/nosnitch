@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: "e2e",
   outputDir: "node_modules/.playwright",
   fullyParallel: true,
+  // By default, Playwright uses only half of the cores.
+  workers: process.env.CI ? "100%" : undefined,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? "github" : "list",
   // Uses the installed Chrome, so there is no browser to download.
