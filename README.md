@@ -94,7 +94,12 @@ are `/invoice` and `/cash-out`.
 | `apps/history`   | A job that collects past bridge payouts into one file          |
 | `packages/zcash` | Zcash logic with no UI, shared by the apps                     |
 
-Before a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+Before a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm e2e`.
+
+`pnpm e2e` opens the real build in Chrome and pays invoices with a made-up wallet, 1Click, BNB Chain, and
+Zcash. It covers what must not go wrong with money: closed tabs, two tabs at once, declined and replaced
+transfers, refunds, late quotes, and services that stop answering. It sends no real money and needs no
+internet.
 
 ## More
 

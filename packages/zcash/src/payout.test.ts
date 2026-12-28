@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chacha20poly1305 } from "@noble/ciphers/chacha.js";
-import { numberToBytesLE } from "@noble/curves/utils.js";
-import { blake2b } from "@noble/hashes/blake2.js";
-import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { bytesToHex, concatBytes, hexToBytes } from "@noble/hashes/utils.js";
+import { buildTransaction, type Contents, seal } from "./fake-payout.ts";
 import { deriveNote, type Note } from "./note.ts";
-import { decodePoint, encodePoint } from "./pallas.ts";
 import { openAction, readPayouts } from "./payout.ts";
 import encryptionVectors from "./test-vectors/orchard-note-encryption.json" with { type: "json" };
 import noteVectors from "./test-vectors/orchard-notes.json" with { type: "json" };
@@ -17,13 +14,6 @@ const NU8 = 0x42e13092;
 const zeros = (length: number) => new Uint8Array(length);
 const [first, second] = noteVectors;
 if (!first || !second) throw new Error("The test vectors are missing");
-
-interface Contents extends Note {
-  commitment: Uint8Array;
-  ephemeralKey: Uint8Array;
-  ephemeralSecret: bigint;
-  format: number;
-}
 
 /** An action for an official note, with the commitment that the network accepted for it. */
 function officialAction(vector: NoteVector, pool: Pool): Contents {
@@ -40,38 +30,6 @@ function officialAction(vector: NoteVector, pool: Pool): Contents {
   return { ...note, commitment: hexToBytes(commitment), ephemeralKey, ephemeralSecret, format };
 }
 
-/** Encrypts whatever it is given with the all-zero outgoing key, the way any sender could. */
-function seal(contents: Contents): Uint8Array {
-  const { commitment, ephemeralKey, ephemeralSecret, receiver } = contents;
-  const encrypt = (personalization: string, plaintext: Uint8Array, ...parts: Uint8Array[]) => {
-    const key = blake2b(concatBytes(...parts), {
-      dkLen: 32,
-      personalization: utf8ToBytes(personalization),
-    });
-    return chacha20poly1305(key, zeros(12)).encrypt(plaintext);
-  };
-  const transmissionKey = receiver.subarray(11);
-  const sharedSecret = decodePoint(transmissionKey).multiplyUnsafe(ephemeralSecret);
-  const note = concatBytes(
-    Uint8Array.of(contents.format),
-    receiver.subarray(0, 11),
-    numberToBytesLE(contents.zatoshi, 8),
-    contents.seed,
-    zeros(512), // memo
-  );
-  const outgoing = concatBytes(transmissionKey, numberToBytesLE(ephemeralSecret, 32));
-  const valueCommitment = zeros(32); // hides the amount, not used by the reader
-  return concatBytes(
-    valueCommitment,
-    contents.nullifier,
-    zeros(32), // spend key, not used by the reader
-    commitment,
-    ephemeralKey,
-    encrypt("Zcash_OrchardKDF", note, encodePoint(sharedSecret), ephemeralKey),
-    encrypt("Zcash_Orchardock", outgoing, zeros(32), valueCommitment, commitment, ephemeralKey),
-  );
-}
-
 const openPublic = (contents: Contents, branch = NU8) =>
   openAction({ pool: contents.pool, branch, data: seal(contents) }, zeros(32));
 
@@ -79,21 +37,6 @@ const summary = ({ receiver, zatoshi }: NoteVector) => ({
   receiver: hexToBytes(receiver),
   zatoshi: BigInt(zatoshi),
 });
-
-/** A version 6 transaction with one input, one output and the given Ironwood actions. */
-function buildTransaction(actions: Uint8Array[]) {
-  return concatBytes(
-    Uint8Array.of(6, 0, 0, 0x80),
-    zeros(16),
-    Uint8Array.of(1, ...zeros(36), 2, 0, 0, ...zeros(4)),
-    Uint8Array.of(1, ...zeros(8), 1, 0),
-    Uint8Array.of(0, 0, 0, actions.length),
-    ...actions,
-    zeros(1 + 8 + 32),
-    Uint8Array.of(3, 0, 0, 0),
-    zeros(64 * actions.length + 64),
-  );
-}
 
 /** A version 7 transaction with a transparent bundle and one Ironwood action. */
 function buildBundledTransaction(action: Uint8Array) {
