@@ -63,16 +63,19 @@ function InvoiceRow({ invoice, arrival, onRemove }: RowProps) {
         >
           {isAsking ? "Keep" : "Remove"}
         </Button>
-        {isAsking && (
-          <Button variant="secondary" onClick={onRemove}>
-            Yes, remove
-          </Button>
-        )}
       </Row>
       <span role="status" className={styles.question}>
         {isAsking &&
           "Remove it from this list? The invoice stays valid: anyone with the link can still pay."}
       </span>
+      {isAsking && (
+        // On its own row, because next to "Keep" it would be right under the pointer.
+        <Row className={`${styles.actions} ${styles.confirm}`}>
+          <Button variant="secondary" onClick={onRemove}>
+            Yes, remove
+          </Button>
+        </Row>
+      )}
     </li>
   );
 }

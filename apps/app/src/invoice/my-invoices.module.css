@@ -44,8 +44,12 @@
   justify-content: flex-end;
 }
 
-.question {
+.question,
+.confirm {
   grid-column: 1 / -1;
+}
+
+.question {
   text-align: right;
 }
 
