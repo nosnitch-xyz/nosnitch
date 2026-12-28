@@ -1,11 +1,38 @@
 {
   "name": "@nosnitch/zcash",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Finds shielded Zcash payouts that anyone can read",
+  "keywords": [
+    "zcash",
+    "orchard",
+    "privacy",
+    "wallet"
+  ],
+  "license": "MIT",
+  "homepage": "https://nosnitch.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nosnitch-xyz/nosnitch.git",
+    "directory": "packages/zcash"
+  },
   "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
   "exports": "./src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "exports": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "typecheck": "tsc",
-    "test": "node --test"
+    "test": "node --test",
+    "prepack": "rm -rf dist && tsc -p tsconfig.build.json",
+    "test:package": "./test-package.sh"
   },
   "dependencies": {
     "@noble/ciphers": "^2.5.0",
