@@ -78,6 +78,11 @@ The browser that made an invoice keeps its link in `localStorage` and lists it w
 searches the same payouts as Snitch Check, on the device. If two invoices in the list have the same
 address, it doesn't guess which one was paid.
 
+On a phone, wallets work only in their own browser. The payment page links to four of them, but those
+links open an empty `/pay`, where the client pastes the invoice link. With the invoice in it, a link
+would give it away: MetaMask passes every link it opens to an analytics service, and a phone without
+the app sends the whole link to the wallet's website.
+
 ```mermaid
 sequenceDiagram
   participant P as Payer's browser

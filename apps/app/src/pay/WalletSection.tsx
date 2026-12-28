@@ -1,30 +1,17 @@
 import { Button, Column, Feedback, Row, Spinner, Text } from "@once-ui-system/core";
 import { useSyncExternalStore } from "react";
-import { CopyButton } from "../CopyButton.tsx";
 import { Exposed } from "../Evidence.tsx";
 import { formatTime, formatZec } from "../format.ts";
 import { getWallets, subscribeToWallets, type Wallet } from "../lib/bnb-chain/index.ts";
 import type { Invoice } from "../lib/invoice-link.ts";
 import type { Price } from "../lib/one-click/index.ts";
+import { NoWallet } from "./NoWallet.tsx";
 import type { Payment } from "./payment.ts";
 import { problemText } from "./problem.ts";
 import type { Unpaid } from "./state.ts";
 
 /** Does something for the visitor, then moves the focus to the result. */
 export type Act = (action: () => unknown) => () => void;
-
-function NoWallet() {
-  return (
-    <Column gap="16">
-      <Text>
-        We found no wallet in this browser. On a phone, copy this link and open it in the browser
-        inside your wallet app. On a computer, open it in the browser that has your wallet
-        extension.
-      </Text>
-      <CopyButton text={location.href} label="Copy invoice link" />
-    </Column>
-  );
-}
 
 function WalletButton({ wallet, onClick }: Readonly<{ wallet: Wallet; onClick: () => void }>) {
   return (
