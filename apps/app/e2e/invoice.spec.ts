@@ -1,0 +1,111 @@
+import { expect, type Page } from "@playwright/test";
+import { invoice, link } from "./invoice.ts";
+import { dontSee, press, see, test } from "./world.ts";
+import { ALICE, BOB, CAROL } from "./zcash-network.ts";
+
+const address = (page: Page) => page.getByLabel("Your new ZEC address");
+const list = (page: Page) => page.locator("#your-invoices");
+const rows = (page: Page) => list(page).getByRole("listitem");
+
+async function create(page: Page, to: string, note: string): Promise<void> {
+  await address(page).fill(to);
+  await page.getByLabel("Amount in USDT").fill("20");
+  await page.getByLabel("What it is for").fill(note);
+  await press(page, "Create link");
+  await expect(rows(page).filter({ hasText: note })).toBeVisible();
+}
+
+test("the person who gets paid sees the ZEC arrive", async ({ page, context, world }) => {
+  await page.goto("/invoice");
+  await dontSee(page, "Your invoices");
+  await create(page, ALICE.full, "Logo design");
+  await create(page, BOB.full, "Website");
+  await see(page, "ZEC arrived for 0 of 2");
+
+  world.zcash.mine(ALICE, 2_480_000n);
+  await press(page, "Check again");
+  await see(page, "ZEC arrived for 1 of 2, 0.0248 ZEC in total");
+  await expect(rows(page).filter({ hasText: "Logo design" })).toContainText("0.0248 ZEC arrived");
+  await expect(rows(page).filter({ hasText: "Website" })).toContainText("Nothing yet");
+
+  const other = await context.newPage();
+  await other.goto("/invoice");
+  await expect(rows(other)).toHaveCount(2);
+  const website = rows(page).filter({ hasText: "Website" });
+  await website.getByRole("button", { name: "Remove" }).dblclick(); // changes nothing
+  await expect(rows(page)).toHaveCount(2);
+  await website.getByRole("button", { name: "Remove" }).click();
+  await website.getByRole("button", { name: "Yes, remove" }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(list(page)).toBeFocused();
+  await expect(rows(other)).toHaveCount(1);
+});
+
+test("an address with payouts needs a second thought", async ({ page }) => {
+  await page.goto("/invoice");
+  await address(page).fill(CAROL.full);
+  await expect(page.getByRole("button", { name: "Create link anyway" })).toBeVisible();
+});
+
+test("an invoice that wasn't saved says so", async ({ page }) => {
+  await page.goto("/invoice");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await address(page).fill(ALICE.full);
+  await page.getByLabel("Amount in USDT").fill("20");
+  await press(page, "Create link");
+  await see(page, "your browser didn’t save it, so keep a copy");
+});
+
+test.describe("without a wallet", () => {
+  test.beforeEach(({ world }) => {
+    world.wallet.names = [];
+  });
+
+  test("a computer gets no links to apps", async ({ page }) => {
+    await page.goto(link);
+    await see(page, "We found no wallet in this browser");
+    await expect(page.locator("ol a")).toHaveCount(0);
+  });
+
+  test.describe("on a phone", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+    test("the links to wallet apps don't contain the invoice", async ({ page }) => {
+      await page.goto(link);
+      await see(page, "open this invoice inside your wallet app");
+      const apps = await page.locator("ol a").all();
+      expect(apps).toHaveLength(4);
+      const secret = link.slice("/pay#".length, "/pay#".length + 20);
+      for (const app of apps) {
+        expect(await app.getAttribute("href")).not.toContain(secret);
+        expect((await app.boundingBox())?.height).toBeGreaterThanOrEqual(44); // a finger
+      }
+    });
+  });
+
+  test("a pasted link opens the invoice", async ({ page }) => {
+    await page.goto("/pay");
+    await see(page, "Paste your invoice link");
+    const field = page.getByLabel("Invoice link");
+    for (const wrong of ["", "https://example.com", link.slice(0, -3)]) {
+      await field.fill(wrong);
+      await press(page, "Open invoice");
+      await see(page, "This isn’t a complete invoice link");
+      await expect(field).toBeFocused();
+    }
+    await field.fill(`Hi! Here it is: https://app.nosnitch.xyz${link}. Thanks`);
+    await press(page, "Open invoice");
+    await see(page, `Invoice for ${invoice.amount} USDT`);
+    await page.goBack();
+    await see(page, "Paste your invoice link");
+  });
+
+  test("a damaged link is not opened", async ({ page }) => {
+    await page.goto(link.slice(0, -3));
+    await see(page, "This invoice link doesn’t work");
+  });
+});
