@@ -50,6 +50,7 @@ export function SnitchCheck() {
             spellCheck={false}
           />
           <NoirWalletButton
+            needsViewingKey
             onClick={async () => {
               setWalletKey(await requestViewingKey());
               setText("");

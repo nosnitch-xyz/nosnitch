@@ -83,8 +83,13 @@ A viewing key can't spend, but it shows everything the wallet gets, also in the 
 ### Invoice and payment
 
 An invoice is a link. The ZEC address, amount, and note are in the part after `#`, which browsers do
-not send to servers. The person getting paid adds a new shielded address from their own wallet to
-each invoice.
+not send to servers. Each invoice gets a new shielded address. The person getting paid copies one
+from their wallet, or the page makes one with the viewing key of their NoirWallet.
+
+A new address has a random number between 2⁴⁷ and 2⁴⁸. The wallet never gives out such numbers itself, so
+the two can't use the same address, and Snitch Check still finds the payout. The wallet needs no list of
+these addresses, because it tries its key on every payment. So restoring it from the seed phrase brings
+back this ZEC too.
 
 The app keeps only the Orchard receiver of that address, because 1Click publishes all of it. Another
 receiver could link invoices to each other.
@@ -333,6 +338,7 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
 | 1Click without an API key       | It costs 0.25% of each payment, but a key in the browser would be public                                                | A key behind an API, which would then see every payment |
 | Public swaps                    | 1Click offers confidential swaps only with a key, and its documentation says the deposit and payout can still be paired | Promising a privacy that the swap does not give         |
 | Verify the note, not the sender | 39 of 113 sampled payouts were not signed with the bridge address's key                                                 | Accepting only transactions signed with that key        |
+| Addresses from a viewing key    | A new address for every invoice in one click, and nothing to remember: the key finds all of them                        | A server that hands out addresses and would know them   |
 | Our VPS                         | The job needs a schedule and a disk, and the team already runs one                                                      | Cloudflare Pages with a separate scheduler              |
 
 ## Limits
