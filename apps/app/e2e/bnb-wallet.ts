@@ -111,9 +111,13 @@ export class BnbWallet {
     }, chain);
   }
 
+  get #isMined(): boolean {
+    return this.transfer === "succeeded" || this.transfer === "failed";
+  }
+
   /** What a public BNB Chain server knows. It needs no wallet. */
   publicAnswer(method: string): unknown {
-    const call = this.transfer === "succeeded" ? this.sent.at(-1) : undefined;
+    const call = this.#isMined ? this.sent.at(-1) : undefined;
     if (!call) return null;
     if (method === "eth_getTransactionByHash")
       return { hash: HASH, blockHash: BLOCK_HASH, from: call.from, to: call.to, input: call.data };
@@ -152,7 +156,6 @@ export class BnbWallet {
   #answer(method: string, params: unknown[]): unknown {
     this.asked.push(method);
     const call = params[0] as Call;
-    const isMined = this.transfer === "succeeded" || this.transfer === "failed";
     const answers: Record<string, () => unknown> = {
       test_names: () => this.names,
       eth_requestAccounts: () => (this.onConnect === "hang" ? hang() : [ACCOUNT]),
@@ -171,7 +174,7 @@ export class BnbWallet {
       eth_getBlockByNumber: () => ({ number: hex(200) }),
       eth_getTransactionReceipt: () => {
         const last = this.sent.at(-1);
-        return isMined && last ? this.#receipt(last) : null;
+        return this.#isMined && last ? this.#receipt(last) : null;
       },
       eth_getTransactionByHash: () =>
         this.transfer === "replaced" ? null : { from: ACCOUNT, nonce: "0x1" },
