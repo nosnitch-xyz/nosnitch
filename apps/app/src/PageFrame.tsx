@@ -1,43 +1,66 @@
-import { Column, Row, SmartLink, Text } from "@once-ui-system/core";
+import { SmartLink } from "@once-ui-system/core";
 import type { ReactNode } from "react";
 import { Exposed } from "./Evidence.tsx";
+import styles from "./layout.module.css";
+
+interface NavLink {
+  href: string;
+  title: string;
+  /** False for a page in testing, which is named but not linked. */
+  isOpen: boolean;
+}
 
 interface PageFrameProps {
   path: string;
-  links: { href: string; title: string }[];
+  links: NavLink[];
   children: ReactNode;
 }
 
-/** The wordmark, navigation, and content width that all pages share. */
+function Wordmark() {
+  return (
+    <a href="/" className={styles.wordmark}>
+      No<Exposed>Snitch</Exposed>
+    </a>
+  );
+}
+
+/** The header, content width, and footer that all pages share. */
 export function PageFrame({ path, links, children }: Readonly<PageFrameProps>) {
   return (
-    <Column background="page" fillWidth minHeight="100vh" horizontal="center" padding="24">
-      <Column maxWidth="s" fillWidth gap="40" paddingBottom="80">
-        <Row as="header" fillWidth wrap horizontal="between" vertical="center" gap="16">
-          <SmartLink href="/" unstyled>
-            <Text textVariant="heading-strong-m" onBackground="neutral-strong">
-              No<Exposed>Snitch</Exposed>
-            </Text>
-          </SmartLink>
-          {links.length > 1 && (
-            <Row as="nav" aria-label="Pages" wrap gap="16">
-              {links.map(({ href, title }) => (
-                <SmartLink
-                  key={href}
-                  href={href}
-                  selected={href === path}
-                  aria-current={href === path ? "page" : undefined}
-                >
-                  {title}
-                </SmartLink>
-              ))}
-            </Row>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Wordmark />
+        <nav aria-label="Pages" className={styles.nav}>
+          {links.map(({ href, title, isOpen }) =>
+            isOpen ? (
+              <a key={href} href={href} aria-current={href === path ? "page" : undefined}>
+                {title}
+              </a>
+            ) : (
+              <span key={href}>
+                {title} <small>in testing</small>
+              </span>
+            ),
           )}
-        </Row>
-        <Column as="main" fillWidth gap="40">
-          {children}
-        </Column>
-      </Column>
-    </Column>
+        </nav>
+      </header>
+      <main className={styles.main}>{children}</main>
+      <footer className={styles.footer}>
+        <Wordmark />
+        <p>NoSnitch never holds your money. It isn’t affiliated with Zcash, NEAR, or BNB Chain.</p>
+        <SmartLink href="https://nosnitch.xyz/#leak">How the leak works</SmartLink>
+        <SmartLink href="https://x.com/nosnitchxyz">@nosnitchxyz on X</SmartLink>
+      </footer>
+    </div>
   );
+}
+
+/** Two columns on a wide screen. On a phone, the second one comes below the first. */
+export function Columns({ children }: Readonly<{ children: ReactNode }>) {
+  return <div className={styles.columns}>{children}</div>;
+}
+
+/** One of the two columns. */
+export function Stack({ children }: Readonly<{ children: ReactNode }>) {
+  return <div className={styles.stack}>{children}</div>;
 }

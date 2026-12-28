@@ -5,10 +5,10 @@ import {
   type HistoryPayout,
   payoutCount,
 } from "@nosnitch/zcash";
-import { Button, Column, Feedback, Heading, Text } from "@once-ui-system/core";
+import { Button, Feedback } from "@once-ui-system/core";
 import { useMemo, useState } from "react";
-import { Exposed } from "../Evidence.tsx";
 import { formatCount, formatZec } from "../format.ts";
+import { Sheet } from "../Sheet.tsx";
 import { PayoutList } from "./PayoutList.tsx";
 
 const PREVIEW_LENGTH = 10;
@@ -19,21 +19,20 @@ function PublicPayouts({ payouts }: Readonly<{ payouts: HistoryPayout[] }>) {
   const isLinked = payouts.length > 1;
   const newestFirst = payouts.toReversed();
   return (
-    <Column background="surface" border radius="l" padding="24" gap="16" fillWidth>
-      <Heading as="h2" textVariant="display-strong-xs">
-        {isLinked
+    <Sheet
+      tone="copy"
+      title={
+        isLinked
           ? `${formatCount(payouts.length)} payouts to this address are public`
-          : "One payout to this address is public"}
-      </Heading>
+          : "One payout to this address is public"
+      }
+    >
       {isLinked && (
-        <Text>
+        <span>
           They all went to the same address, so anyone can add them up:{" "}
-          <Exposed>{formatZec(total)}</Exposed>
-        </Text>
+          <strong>{formatZec(total)}</strong>
+        </span>
       )}
-      <Text onBackground="neutral-medium">
-        You can’t undo this, but you can stop adding to it: use a new address for every swap.
-      </Text>
       <PayoutList payouts={showsAll ? newestFirst : newestFirst.slice(0, PREVIEW_LENGTH)} />
       {!showsAll && payouts.length > PREVIEW_LENGTH && (
         <Button
@@ -45,7 +44,10 @@ function PublicPayouts({ payouts }: Readonly<{ payouts: HistoryPayout[] }>) {
           {`Show all ${formatCount(payouts.length)}`}
         </Button>
       )}
-    </Column>
+      <span>
+        You can’t undo this, but you can stop adding to it: use a new address for every swap.
+      </span>
+    </Sheet>
   );
 }
 
