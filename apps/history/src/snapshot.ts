@@ -1,9 +1,9 @@
-// Draws the chart of the landing page from history.bin, and prints the figures for its text. The page
+// Draws the chart of the landing page from payouts.bin, and prints the figures for its text. The page
 // is static, so run this and update the text when the numbers get old.
 import { readFileSync, writeFileSync } from "node:fs";
 import { type HistoryFigures, historyFigures } from "@nosnitch/zcash";
 
-const HISTORY = new URL("../../app/public/history.bin", import.meta.url);
+const HISTORY = new URL("../../app/public/payouts.bin", import.meta.url);
 const CHART = new URL("../../landing/public/payouts.svg", import.meta.url);
 const HEIGHT = 1000;
 

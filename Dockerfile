@@ -40,6 +40,6 @@ RUN install -d -o node -g node /app/apps/app/public
 USER node
 # The first run takes 5 to 20 minutes.
 HEALTHCHECK --interval=5m --timeout=3s --start-period=30m --retries=1 \
-  CMD find /app/apps/app/public/history.bin -mmin -180 | grep -q .
+  CMD find /app/apps/app/public/payouts.bin -mmin -180 | grep -q .
 # A failed run leaves the last file in place.
 CMD ["sh", "-c", "while :; do if node src/main.ts; then sleep 3600; else sleep 300; fi; done"]

@@ -6,10 +6,11 @@ project=$(mktemp -d)
 trap 'rm -rf "$project"' EXIT
 
 pnpm pack --out "$project/package.tgz" >/dev/null
-awk '/^```ts/ { inside = 1; next } /^```/ { inside = 0 } inside' README.md >"$project/examples.ts"
+awk -v folder="$project" '/^```ts/ { file = folder "/example" ++n ".ts"; next } /^```/ { file = "" }
+  file { print >file }' README.md
 tsc=$PWD/../../node_modules/.bin/tsc
 cd "$project"
 echo '{ "type": "module" }' >package.json
 npm install --ignore-scripts --silent --no-audit --no-fund ./package.tgz
-"$tsc" --strict --module nodenext --target es2023 --lib es2023,dom examples.ts
-node examples.js
+"$tsc" --strict --module nodenext --target es2023 --lib es2023,dom example*.ts
+for example in example*.js; do node "$example"; done

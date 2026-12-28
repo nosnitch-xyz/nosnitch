@@ -1,27 +1,29 @@
-import { blake2b } from "@noble/hashes/blake2.js";
-import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { concatBytes } from "@noble/hashes/utils.js";
 import type { MinedPayout } from "./bridge.ts";
 import { ByteReader } from "./byte-reader.ts";
+import { DIVERSIFIER_LENGTH, indexReader, MAX_INDEX, type ViewingKey } from "./viewing-key.ts";
 
 /**
  * Bridge payouts in one compact file, the same for every visitor.
  *
  * Header: first and last height covered (uint32 each).
- * Row: receiver key (8 bytes), amount in zatoshi (uint64), height and time (uint32 each).
+ * Row: diversifier (11 bytes), amount in zatoshi (uint64), height and time (uint32 each).
  * All numbers are little-endian.
+ *
+ * The diversifier is the first part of a receiver. It confirms an address you know, and shows the owner
+ * of a viewing key which payouts are theirs. It is not enough to work out the address.
  */
 export type History = Uint8Array;
 
 export type HistoryPayout = Pick<MinedPayout, "zatoshi" | "height" | "time">;
 
 const HEADER_LENGTH = 8;
-const KEY_LENGTH = 8;
-const ROW_LENGTH = 24;
+const ROW_LENGTH = DIVERSIFIER_LENGTH + 16;
+/** So many rows take about 50 milliseconds with a viewing key. */
+const ROWS_PER_TURN = 1000;
 
-/** A short hash, so the file can confirm an address you know but not reveal one you don't. */
-function receiverKey(receiver: Uint8Array): Uint8Array {
-  const personalization = utf8ToBytes("NoSnitch_History");
-  return blake2b(receiver, { dkLen: KEY_LENGTH, personalization });
+function diversifierOf(receiverOrRow: Uint8Array): Uint8Array {
+  return receiverOrRow.subarray(0, DIVERSIFIER_LENGTH);
 }
 
 function encodeHeader(from: number, to: number): Uint8Array {
@@ -32,11 +34,11 @@ function encodeHeader(from: number, to: number): Uint8Array {
 }
 
 function encodeRow({ receiver, zatoshi, height, time }: MinedPayout): Uint8Array {
-  const row = new DataView(new ArrayBuffer(ROW_LENGTH - KEY_LENGTH));
+  const row = new DataView(new ArrayBuffer(ROW_LENGTH - DIVERSIFIER_LENGTH));
   row.setBigUint64(0, zatoshi, true);
   row.setUint32(8, height, true);
   row.setUint32(12, time, true);
-  return concatBytes(receiverKey(receiver), new Uint8Array(row.buffer));
+  return concatBytes(diversifierOf(receiver), new Uint8Array(row.buffer));
 }
 
 /** Creates a history without payouts that starts at the given height. */
@@ -62,7 +64,7 @@ export function extendHistory(history: History, payouts: MinedPayout[], to: numb
 }
 
 function readRow(row: Uint8Array): HistoryPayout {
-  const view = new DataView(row.buffer, row.byteOffset + KEY_LENGTH);
+  const view = new DataView(row.buffer, row.byteOffset + DIVERSIFIER_LENGTH);
   return {
     zatoshi: view.getBigUint64(0, true),
     height: view.getUint32(8, true),
@@ -70,13 +72,40 @@ function readRow(row: Uint8Array): HistoryPayout {
   };
 }
 
+function rowsOf(history: History): Uint8Array[] {
+  return Array.from({ length: payoutCount(history) }, (_, i) => {
+    const start = HEADER_LENGTH + i * ROW_LENGTH;
+    return history.subarray(start, start + ROW_LENGTH);
+  });
+}
+
 /** Lists the payouts to one Orchard receiver, oldest first. */
 export function findPayouts(history: History, receiver: Uint8Array): HistoryPayout[] {
-  const key = receiverKey(receiver);
-  const found: HistoryPayout[] = [];
-  for (let offset = HEADER_LENGTH; offset < history.length; offset += ROW_LENGTH) {
-    const row = history.subarray(offset, offset + ROW_LENGTH);
-    if (key.every((byte, i) => byte === row[i])) found.push(readRow(row));
+  const diversifier = diversifierOf(receiver);
+  return rowsOf(history)
+    .filter((row) => diversifier.every((byte, i) => byte === row[i]))
+    .map(readRow);
+}
+
+export interface WalletPayout extends HistoryPayout {
+  /** The number of the address in its wallet. */
+  index: bigint;
+}
+
+/**
+ * Lists the payouts to all addresses of a wallet, oldest first. It takes a second or two, and lets the
+ * page respond meanwhile.
+ */
+export async function findWalletPayouts(
+  history: History,
+  key: ViewingKey,
+): Promise<WalletPayout[]> {
+  const indexOf = indexReader(key);
+  const found: WalletPayout[] = [];
+  for (const [i, row] of rowsOf(history).entries()) {
+    if (i % ROWS_PER_TURN === 0) await new Promise((resolve) => setTimeout(resolve));
+    const index = indexOf(diversifierOf(row));
+    if (index < MAX_INDEX) found.push({ ...readRow(row), index });
   }
   return found;
 }
@@ -109,13 +138,12 @@ export interface HistoryFigures {
   days: { start: number; payouts: number; zatoshi: bigint }[];
 }
 
-/** Adds up all payouts. The receivers stay hashes, so this names nobody. */
+/** Adds up all payouts. */
 export function historyFigures(history: History): HistoryFigures {
   const perReceiver = new Map<bigint, number>();
   const days: HistoryFigures["days"] = [];
   let zatoshi = 0n;
-  for (let offset = HEADER_LENGTH; offset < history.length; offset += ROW_LENGTH) {
-    const row = history.subarray(offset, offset + ROW_LENGTH);
+  for (const row of rowsOf(history)) {
     const key = new DataView(row.buffer, row.byteOffset).getBigUint64(0);
     const payout = readRow(row);
     perReceiver.set(key, (perReceiver.get(key) ?? 0) + 1);

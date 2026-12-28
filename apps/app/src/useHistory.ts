@@ -7,7 +7,7 @@ import {
 } from "@nosnitch/zcash";
 import { useEffect, useState } from "react";
 
-const HISTORY_URL = "/history.bin";
+const HISTORY_URL = "/payouts.bin";
 
 export type HistoryState =
   | { status: "loading" }
