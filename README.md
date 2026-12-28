@@ -87,12 +87,12 @@ are `/invoice` and `/cash-out`.
 
 ## Code
 
-| Path             | Contents                                                       |
-| ---------------- | -------------------------------------------------------------- |
-| `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/) |
-| `apps/landing`   | The marketing page: static HTML, no JavaScript                 |
-| `apps/history`   | A job that collects past bridge payouts into one file          |
-| `packages/zcash` | Zcash logic with no UI, shared by the apps                     |
+| Path             | Contents                                                         |
+| ---------------- | ---------------------------------------------------------------- |
+| `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/)   |
+| `apps/landing`   | The marketing page: static HTML, no JavaScript                   |
+| `apps/history`   | A job that collects past bridge payouts into one file            |
+| `packages/zcash` | Zcash logic with no UI, also [for other wallets](packages/zcash) |
 
 Before a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm e2e`.
 
