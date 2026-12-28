@@ -5,7 +5,7 @@ smart contract. Everything that involves a user's address, invoice, or payment h
 browser.
 
 Everything on this page is built. Payments, receipts, and cash-outs have not been used with real money
-yet, so the navigation shows only Snitch Check.
+yet, so the navigation names them as "in testing" and links only to Snitch Check.
 
 ## Principles
 
