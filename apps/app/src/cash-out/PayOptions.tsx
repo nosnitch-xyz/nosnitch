@@ -47,14 +47,16 @@ export function PayOptions(props: Readonly<PayOptionsProps>) {
           Scan the code, or copy both fields. Send from your shielded balance: ZEC from a
           transparent address shows where it came from.
         </Text>
-        <Row fillWidth horizontal="center">
+        <Row fillWidth gap="24" s={{ direction: "column" }}>
           <QrCode
             text={paymentRequest(quote.depositAddress, quote.amount)}
             label="QR code with the deposit address and the amount"
           />
+          <Column flex={1} gap="16">
+            <CopyField id="deposit" label="Deposit address" value={quote.depositAddress} />
+            <CopyField id="exact" label="Exact amount in ZEC" value={plainZec(quote.amount)} />
+          </Column>
         </Row>
-        <CopyField id="deposit" label="Deposit address" value={quote.depositAddress} />
-        <CopyField id="exact" label="Exact amount in ZEC" value={plainZec(quote.amount)} />
         <Text onBackground="neutral-medium">
           Your payment shows up here a few minutes after you send it. Don’t send it twice.
         </Text>
