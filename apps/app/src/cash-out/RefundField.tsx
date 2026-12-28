@@ -1,10 +1,10 @@
 import { findPayouts, parseAddress } from "@nosnitch/zcash";
-import { Button, Column, Feedback, Input, Row, Text } from "@once-ui-system/core";
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { connectNoirWallet, hasNoirWallet, subscribeToNoirWallet } from "../lib/noir-wallet.ts";
+import { Column, Feedback, Input } from "@once-ui-system/core";
+import { useMemo } from "react";
+import { connectNoirWallet } from "../lib/noir-wallet.ts";
 import { wasAddressUsed } from "../lib/used-addresses.ts";
+import { NoirWalletButton } from "../NoirWalletButton.tsx";
 import { useHistory } from "../useHistory.ts";
-import { problemText } from "./texts.ts";
 
 /** Warns about an address that already says something about its owner. */
 function usePublicTrace(address: string): string | null {
@@ -30,21 +30,7 @@ interface RefundFieldProps {
 }
 
 export function RefundField({ value, onValueChange, error }: Readonly<RefundFieldProps>) {
-  const isInstalled = useSyncExternalStore(subscribeToNoirWallet, hasNoirWallet);
-  const [isConnecting, setIsConnecting] = useState(false);
-  const [problem, setProblem] = useState("");
   const trace = usePublicTrace(value.trim());
-
-  const connect = async () => {
-    setIsConnecting(true);
-    setProblem("");
-    try {
-      onValueChange(await connectNoirWallet());
-    } catch (reason) {
-      setProblem(problemText(reason));
-    }
-    setIsConnecting(false);
-  };
 
   return (
     <Column gap="12" fillWidth>
@@ -62,20 +48,13 @@ export function RefundField({ value, onValueChange, error }: Readonly<RefundFiel
         autoCapitalize="off"
         spellCheck={false}
       />
-      {isInstalled && (
-        <Row gap="12" vertical="center" wrap>
-          <Button
-            type="button"
-            size="s"
-            variant="secondary"
-            loading={isConnecting}
-            onClick={() => void connect()}
-          >
-            Use my NoirWallet address
-          </Button>
-          <Text role="status">{isConnecting ? "Confirm in NoirWallet." : problem}</Text>
-        </Row>
-      )}
+      <NoirWalletButton
+        onClick={async () => {
+          onValueChange(await connectNoirWallet());
+        }}
+      >
+        Use my NoirWallet address
+      </NoirWalletButton>
       <div role="status">
         {trace && (
           <Feedback tone="warning" title="This address is not private" description={trace} />

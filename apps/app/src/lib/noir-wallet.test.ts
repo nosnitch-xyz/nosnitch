@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { newReceiver, orchardAddress, parseViewingKey } from "@nosnitch/zcash";
+import viewingKeys from "../../../../packages/zcash/src/test-vectors/viewing-keys.json" with {
+  type: "json",
+};
 import { fakeProvider } from "./bnb-chain/fake-provider.ts";
 import {
   connectNoirWallet,
   hasNoirWallet,
+  requestViewingKey,
   sendWithNoirWallet,
   subscribeToNoirWallet,
 } from "./noir-wallet.ts";
@@ -102,4 +107,30 @@ test("calls a payment declined only if the wallet says so", async () => {
     install({ zcash_sendTransaction: unclear });
     await assert.rejects(sendWithNoirWallet(TO, "1"), { problem: "unconfirmed" });
   }
+});
+
+test("takes a viewing key only if it belongs to the address in the wallet", async () => {
+  const [mine, other] = [viewingKeys[0]?.full ?? "", viewingKeys[5]?.full ?? ""];
+  const key = parseViewingKey(mine);
+  assert.ok(key);
+  const shielded = orchardAddress(newReceiver(key));
+  const answer = (viewingKey: unknown, address = shielded) =>
+    install({
+      zcash_getAccounts: () => ({ shielded: address }),
+      zcash_exportViewingKey: () => viewingKey,
+    });
+  answer(mine);
+  assert.deepEqual(await requestViewingKey(), key);
+  for (const wrong of [other, "uview1", null]) {
+    answer(wrong);
+    await assert.rejects(requestViewingKey(), { problem: "failed" });
+  }
+  answer(mine, TO);
+  await assert.rejects(requestViewingKey(), { problem: "failed" });
+
+  install({
+    zcash_getAccounts: () => ({ shielded }),
+    zcash_exportViewingKey: fail("User rejected the viewing key request"),
+  });
+  await assert.rejects(requestViewingKey(), { problem: "refused" });
 });

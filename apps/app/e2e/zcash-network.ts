@@ -5,6 +5,9 @@ import { encodeMessage } from "../../../packages/zcash/src/protobuf.ts";
 import vectors from "../../../packages/zcash/src/test-vectors/unified-address.json" with {
   type: "json",
 };
+import viewingKeys from "../../../packages/zcash/src/test-vectors/viewing-keys.json" with {
+  type: "json",
+};
 
 const FILE_START = 3_600_000;
 /** The last block in the history file. */
@@ -29,6 +32,10 @@ function testAddress(index: number): TestAddress {
 }
 
 export const [ALICE, BOB, CAROL] = [testAddress(0), testAddress(1), testAddress(3)];
+
+/** Another address in Carol's wallet. */
+export const CAROL_2 = testAddress(4);
+export const [ALICE_KEY, CAROL_KEY] = [viewingKeys[0]?.full ?? "", viewingKeys[7]?.incoming ?? ""];
 
 interface Payout {
   to: TestAddress;

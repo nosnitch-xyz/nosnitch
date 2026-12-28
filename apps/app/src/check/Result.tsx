@@ -1,64 +1,37 @@
-import {
-  type Address,
-  findPayouts,
-  type History,
-  type HistoryPayout,
-  payoutCount,
-} from "@nosnitch/zcash";
-import { Button, Feedback } from "@once-ui-system/core";
-import { useMemo, useState } from "react";
+import { type Address, findPayouts, type History, payoutCount } from "@nosnitch/zcash";
+import { Feedback } from "@once-ui-system/core";
+import { useMemo } from "react";
 import { formatCount, formatZec } from "../format.ts";
-import { Sheet } from "../Sheet.tsx";
-import { PayoutList } from "./PayoutList.tsx";
-
-const PREVIEW_LENGTH = 10;
-
-function PublicPayouts({ payouts }: Readonly<{ payouts: HistoryPayout[] }>) {
-  const [showsAll, setShowsAll] = useState(false);
-  const total = payouts.reduce((sum, { zatoshi }) => sum + zatoshi, 0n);
-  const isLinked = payouts.length > 1;
-  const newestFirst = payouts.toReversed();
-  return (
-    <Sheet
-      tone="copy"
-      title={
-        isLinked
-          ? `${formatCount(payouts.length)} payouts to this address are public`
-          : "One payout to this address is public"
-      }
-    >
-      {isLinked && (
-        <span>
-          They all went to the same address, so anyone can add them up:{" "}
-          <strong>{formatZec(total)}</strong>
-        </span>
-      )}
-      <PayoutList payouts={showsAll ? newestFirst : newestFirst.slice(0, PREVIEW_LENGTH)} />
-      {!showsAll && payouts.length > PREVIEW_LENGTH && (
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setShowsAll(true);
-          }}
-        >
-          {`Show all ${formatCount(payouts.length)}`}
-        </Button>
-      )}
-      <span>
-        You can’t undo this, but you can stop adding to it: use a new address for every swap.
-      </span>
-    </Sheet>
-  );
-}
+import { PublicPayouts } from "./PublicPayouts.tsx";
 
 function ShieldedResult({ history, orchard }: Readonly<{ history: History; orchard: Uint8Array }>) {
   const payouts = useMemo(() => findPayouts(history, orchard), [history, orchard]);
-  if (payouts.length > 0) return <PublicPayouts payouts={payouts} />;
+  if (payouts.length > 0) {
+    const total = payouts.reduce((sum, { zatoshi }) => sum + zatoshi, 0n);
+    const isLinked = payouts.length > 1;
+    return (
+      <PublicPayouts
+        title={
+          isLinked
+            ? `${formatCount(payouts.length)} payouts to this address are public`
+            : "One payout to this address is public"
+        }
+        payouts={payouts}
+      >
+        {isLinked && (
+          <span>
+            They all went to the same address, so anyone can add them up:{" "}
+            <strong>{formatZec(total)}</strong>
+          </span>
+        )}
+      </PublicPayouts>
+    );
+  }
   return (
     <Feedback
       tone="success"
       title="No public payouts to this address"
-      description={`It isn’t in any of the ${formatCount(payoutCount(history))} payouts by the NEAR Intents bridge since 1 September 2026. Other bridges aren’t part of this check. Many wallets make a new address each time, so check your older ones too.`}
+      description={`It isn’t in any of the ${formatCount(payoutCount(history))} payouts by the NEAR Intents bridge since 1 September 2026. Other bridges aren’t part of this check. Many wallets make a new address each time, so check your older ones too, or use your viewing key.`}
     />
   );
 }

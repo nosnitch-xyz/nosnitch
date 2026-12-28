@@ -61,10 +61,24 @@ to a package when a second app needs it.
 1. The page downloads `payouts.bin`, the same file for every visitor.
 2. It asks a light server for the newest transactions of the _bridge_ address, starting where the
    file ends.
-3. The visitor pastes an address. The page compares it with the payouts on the device.
+3. The visitor pastes an address or a viewing key, or lets NoirWallet hand over the key. The page compares
+   it with the payouts on the device.
 
 The file stores the first 11 bytes of each receiver, its diversifier. That is enough to confirm an
 address you know, but not to work out one you don't. So the file is not a ready-made list of addresses.
+
+**Viewing keys.** A wallet numbers its addresses, and encrypts the number into the diversifier (ZIP 32).
+With the viewing key, the page decrypts all diversifiers in about 2 seconds. A small number means that the
+payout went to this wallet. A stranger's address gives a random number of 88 bits, and the chance that it
+is below 2⁴⁸ is 1 in a trillion.
+
+A viewing key can't spend, but it shows everything the wallet gets, also in the future. So:
+
+- It is optional. A single address works without it.
+- It stays in the memory of the open page. The app never saves it, sends it, or puts it in a link. The
+  browser tests check that.
+- The app keeps only the part that finds incoming Orchard payments, and drops the rest of the key.
+- A key from NoirWallet must also own the address that NoirWallet shows. Otherwise the app rejects it.
 
 ### Invoice and payment
 
@@ -240,6 +254,7 @@ page advises against that.
 | Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address                                                                                                                                                 |
 | Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address                                                                                                                                                   |
 | Anyone with an invoice link            | Everything in that invoice                                                                                                                                                                                                        |
+| Our app, in the open page only         | The viewing key, if the user gives it one. It never leaves the browser                                                                                                                                                            |
 | Anyone who uses the same browser       | The invoices made in it, until they are removed from the list                                                                                                                                                                     |
 
 **What NoSnitch does not hide:** the link between a payer's wallet and one invoice. NEAR Intents
@@ -323,6 +338,8 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
 ## Limits
 
 - Snitch Check covers one bridge, NEAR Intents. Other swap services are not checked.
+- With a viewing key, it misses wallets that number their addresses at random. The common wallet library
+  uses a counter or the time.
 - The sanctions list on BNB Chain does not contain every sanctioned address. 1Click also screens
   payments itself.
 - History starts at block 3,467,876 on 1 September 2026, the first payout the light servers return.

@@ -1,5 +1,5 @@
 import type { BrowserContext } from "@playwright/test";
-import { ALICE } from "./zcash-network.ts";
+import { ALICE, ALICE_KEY } from "./zcash-network.ts";
 
 type Reply = { result: unknown } | { code: number; message: string };
 
@@ -25,6 +25,7 @@ export class NoirWallet {
   readonly payments: unknown[] = [];
   #isConnected = false;
   #declinesConnection = false;
+  #declinesViewingKey = false;
   #answer: ((reply: Reply) => void) | null = null;
 
   async install(context: BrowserContext): Promise<void> {
@@ -37,6 +38,11 @@ export class NoirWallet {
   /** The person says no to the next request to connect. */
   declineConnection(): void {
     this.#declinesConnection = true;
+  }
+
+  /** The person closes the next warning about the viewing key. */
+  declineViewingKey(): void {
+    this.#declinesViewingKey = true;
   }
 
   /** The person answers the open request to pay. */
@@ -63,6 +69,11 @@ export class NoirWallet {
       }
       this.#isConnected = true;
       return { result: account };
+    }
+    if (method === "zcash_exportViewingKey") {
+      if (!this.#declinesViewingKey) return { result: ALICE_KEY };
+      this.#declinesViewingKey = false;
+      return { code: -32603, message: "User rejected the viewing key request" };
     }
     this.payments.push(...params);
     return new Promise((resolve) => {

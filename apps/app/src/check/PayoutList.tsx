@@ -5,25 +5,28 @@ import styles from "./payouts.module.css";
 
 const EXPLORER_BLOCK_URL = "https://blockchair.com/zcash/block/";
 
-interface PayoutListProps {
-  payouts: HistoryPayout[];
+interface PayoutListProps<T> {
+  payouts: T[];
   /** Shown after the amount of every payout. */
-  receiver?: ReactNode;
+  receiver?: (payout: T) => ReactNode;
 }
 
-export function PayoutList({ payouts, receiver }: Readonly<PayoutListProps>) {
+export function PayoutList<T extends HistoryPayout>(props: Readonly<PayoutListProps<T>>) {
+  const { payouts, receiver } = props;
   return (
     <ul className={styles.list}>
-      {payouts.map(({ zatoshi, height, time }, i) => (
+      {payouts.map((payout, i) => (
         // Two payouts can share a block and an amount, so the position is part of the key.
-        <li key={`${String(height)}-${String(i)}`}>
+        <li key={`${String(payout.height)}-${String(i)}`}>
           <span className={styles.amount}>
-            {formatZec(zatoshi)}
-            {receiver}
+            {formatZec(payout.zatoshi)}
+            {receiver?.(payout)}
           </span>
           <span className={styles.when}>
-            {formatTime(time)} ·{" "}
-            <a href={`${EXPLORER_BLOCK_URL}${String(height)}`}>Block {formatCount(height)}</a>
+            {formatTime(payout.time)} ·{" "}
+            <a href={`${EXPLORER_BLOCK_URL}${String(payout.height)}`}>
+              Block {formatCount(payout.height)}
+            </a>
           </span>
         </li>
       ))}
