@@ -17,16 +17,23 @@ From 1 September to 28 December 2026, that exposed **44,766 payouts** worth **30
 10,000 of them went to an address that was paid more than once, so anyone can add them up. Zcash itself
 is not broken. The leak is in how the bridge pays out.
 
+We aren't the first to write about this key. [Zakura](https://zakura.com/engineering/quantum-unlinkability/)
+proposes to use it to help wallets find their payouts again, and a one-time key for each swap to keep
+swaps apart. NoSnitch shows people what the bridge says about them today.
+
 ## What NoSnitch does
 
-| Tool             | What it does                                                                                                     | Status     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ---------- |
-| **Snitch Check** | Shows which payouts to your Zcash address are public                                                             | Live       |
-| **Invoice**      | Makes a payment link. The client pays USDT on BNB Chain, and you receive shielded ZEC at an address you use once | In testing |
-| **Receipt**      | Proves a payment with a link. The reader's browser checks 1Click's signature, BNB Chain, and Zcash               | In testing |
-| **Cash-out**     | Turns shielded ZEC into USDT on BNB Chain, from NoirWallet or any Zcash wallet                                   | In testing |
+| Tool             | What it does                                                                                                                                      | Status     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Snitch Check** | Shows which payouts to your Zcash address, or to your whole wallet, are public                                                                    | Live       |
+| **Invoice**      | Makes a payment link. The client pays USDT on BNB Chain, and you receive shielded ZEC at a new address, which NoirWallet users get with one click | In testing |
+| **Receipt**      | Proves a payment with a link. The reader's browser checks 1Click's signature, BNB Chain, and Zcash                                                | In testing |
+| **Cash-out**     | Turns shielded ZEC into USDT on BNB Chain, from NoirWallet or any Zcash wallet                                                                    | In testing |
 
 "In testing" means built and online, but not used with real money yet.
+
+Checking a whole wallet and making addresses need a viewing key, which can see payments but not spend. It
+stays in the open page, and [has its own rules](docs/ARCHITECTURE.md#snitch-check).
 
 There is no account, no database, and no smart contract. Invoices and receipts live in their links, and
 no address or amount reaches our server. [Who sees what](docs/ARCHITECTURE.md#who-sees-what) lists what
@@ -43,12 +50,12 @@ still becomes public.
 
 ## Integrations
 
-| Service                                                 | Used for                                                                | Code                                                    |
-| ------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
-| BNB Chain                                               | Connect a wallet, send USDT, screen the payer, and confirm the transfer | [`lib/bnb-chain`](apps/app/src/lib/bnb-chain)           |
-| [NoirWallet](https://zknoir.com)                        | Pay a cash-out from a shielded balance                                  | [`lib/noir-wallet.ts`](apps/app/src/lib/noir-wallet.ts) |
-| [1Click by NEAR Intents](https://docs.near-intents.org) | Quotes, whose signature the browser checks, and the state of a swap     | [`lib/one-click`](apps/app/src/lib/one-click)           |
-| Zcash light servers                                     | Read bridge payouts and verify each one against its note commitment     | [`packages/zcash`](packages/zcash/src)                  |
+| Service                                                 | Used for                                                                                               | Code                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| BNB Chain                                               | Connect a wallet, send USDT, screen the payer, and confirm the transfer                                | [`lib/bnb-chain`](apps/app/src/lib/bnb-chain)           |
+| [NoirWallet](https://zknoir.com)                        | Check a whole wallet, make a new address for every invoice, and pay a cash-out from a shielded balance | [`lib/noir-wallet.ts`](apps/app/src/lib/noir-wallet.ts) |
+| [1Click by NEAR Intents](https://docs.near-intents.org) | Quotes, whose signature the browser checks, and the state of a swap                                    | [`lib/one-click`](apps/app/src/lib/one-click)           |
+| Zcash light servers                                     | Read bridge payouts and verify each one against its note commitment                                    | [`packages/zcash`](packages/zcash/src)                  |
 
 None of them needs an API key.
 
@@ -87,12 +94,12 @@ are `/invoice` and `/cash-out`.
 
 ## Code
 
-| Path             | Contents                                                         |
-| ---------------- | ---------------------------------------------------------------- |
-| `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/)   |
-| `apps/landing`   | The marketing page: static HTML, no JavaScript                   |
-| `apps/history`   | A job that collects past bridge payouts into one file            |
-| `packages/zcash` | Zcash logic with no UI, also [for other wallets](packages/zcash) |
+| Path             | Contents                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/)                                         |
+| `apps/landing`   | The marketing page: static HTML, no JavaScript                                                         |
+| `apps/history`   | A job that collects past bridge payouts into one file                                                  |
+| `packages/zcash` | Zcash logic with no UI, also [on npm](https://www.npmjs.com/package/@nosnitch/zcash) for other wallets |
 
 Before a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm e2e`.
 
