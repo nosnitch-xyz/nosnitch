@@ -1,7 +1,8 @@
 # Security Policy
 
-Do not open an issue, pull request, or public discussion about a vulnerability. Report it privately
-to the repository owner, [@FjrREPO](https://github.com/FjrREPO), and include:
+Do not open an issue, pull request, or public discussion about a vulnerability. Use the
+[private report form](https://github.com/nosnitch-xyz/nosnitch/security/advisories/new), or write to
+<hello@nosnitch.xyz>. Include:
 
 - The affected page, file, or component
 - Steps to reproduce, or a proof of concept
