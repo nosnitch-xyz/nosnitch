@@ -1,7 +1,7 @@
 import { BinaryFF1 } from "@noble/ciphers/ff1.js";
 import { bytesToNumberLE, equalBytes, numberToBytesLE } from "@noble/curves/utils.js";
 import { blake2b } from "@noble/hashes/blake2.js";
-import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { concatBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { decodePoint, encodePoint, groupHash, Pallas } from "./pallas.ts";
 import { sinsemillaCommitment } from "./sinsemilla.ts";
 import { decodeUnified } from "./unified.ts";
@@ -20,7 +20,12 @@ export interface ViewingKey {
 const ORCHARD = 3;
 const FULL = { prefix: "uview", lengths: [65, 65, 128, 96] };
 const INCOMING = { prefix: "uivk", lengths: [65, 65, 64, 64] };
-const DIVERSIFIER_LENGTH = 11;
+export const DIVERSIFIER_LENGTH = 11;
+/**
+ * The numbers of real addresses are below this. Wallets count up from zero, or add the time in seconds to
+ * 2³². For a stranger's address the number is random, so the chance of being below is 1 in 2⁴⁰.
+ */
+export const MAX_INDEX = 1n << 48n;
 
 const { Fn, Fp } = Pallas;
 /** Two field elements of 255 bits. */
@@ -82,6 +87,11 @@ export function receiverAt({ diversifierKey, incomingKey }: ViewingKey, index: b
   const diversifier = BinaryFF1(diversifierKey).encrypt(numberToBytesLE(index, DIVERSIFIER_LENGTH));
   const base = groupHash("z.cash:Orchard-gd", diversifier);
   return concatBytes(diversifier, encodePoint(base.multiplyUnsafe(incomingKey)));
+}
+
+/** Makes an address that was never used. Its number is far above those that wallets give out. */
+export function newReceiver(key: ViewingKey): Uint8Array {
+  return receiverAt(key, bytesToNumberLE(randomBytes(6)) | (MAX_INDEX >> 1n));
 }
 
 /** Tells the number of an address from its diversifier. Any other wallet's gives a random one. */

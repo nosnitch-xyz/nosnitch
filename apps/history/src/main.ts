@@ -10,8 +10,8 @@ import {
 } from "@nosnitch/zcash";
 
 const FOLDER = new URL("../../app/public/", import.meta.url);
-const FILE = new URL("history.bin", FOLDER);
-const UNFINISHED_FILE = new URL("history.unfinished.bin", FOLDER);
+const FILE = new URL("payouts.bin", FOLDER);
+const UNFINISHED_FILE = new URL("payouts.unfinished.bin", FOLDER);
 // Newer blocks can still be replaced. The app reads those itself.
 const CONFIRMATIONS = 100;
 

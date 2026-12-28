@@ -95,7 +95,7 @@ export class World {
 
   /** Our own server. The files come from the real build. */
   async #serve(route: Route, pathname: string): Promise<void> {
-    if (pathname === "/history.bin")
+    if (pathname === "/payouts.bin")
       return route.fulfill({ body: Buffer.from(this.zcash.historyFile()) });
     if (route.request().method() === "HEAD") {
       const date = new Date(Date.now() + this.#skipped).toUTCString();

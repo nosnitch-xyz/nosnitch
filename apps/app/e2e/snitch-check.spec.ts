@@ -26,12 +26,12 @@ test("Snitch Check says what it can't check", async ({ page }) => {
 });
 
 test("Snitch Check never calls an address clean without the past payouts", async ({ page }) => {
-  await page.route("**/history.bin", (route) => route.abort());
+  await page.route("**/payouts.bin", (route) => route.abort());
   await page.goto("/");
   await address(page).fill(ALICE.full);
   await see(page, "We couldn’t load the past payouts");
   await expect(page.getByText("No public payouts")).toHaveCount(0);
-  await page.unroute("**/history.bin");
+  await page.unroute("**/payouts.bin");
   await press(page, "Try again");
   await see(page, "No public payouts to this address");
 });

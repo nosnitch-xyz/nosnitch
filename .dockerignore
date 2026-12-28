@@ -1,4 +1,4 @@
-# Local state and build output stay out of the images. That includes history.bin, which the
+# Local state and build output stay out of the images. That includes payouts.bin, which the
 # containers share through a volume.
 .git
 .env*

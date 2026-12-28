@@ -25,7 +25,7 @@ flowchart LR
   end
   subgraph vps [Our server]
     web[web: static files]
-    volume[(history.bin)]
+    volume[(payouts.bin)]
     job[history: hourly job]
   end
   zcash[Zcash light servers]
@@ -34,7 +34,7 @@ flowchart LR
   noir[NoirWallet]
 
   landing --> web
-  app -->|sites, history.bin| web
+  app -->|sites, payouts.bin| web
   web --- volume
   job --> volume
   job -->|all bridge payouts| zcash
@@ -48,7 +48,7 @@ flowchart LR
 | ---------------- | ------------------------------------------------------------------------- |
 | `apps/landing`   | Explains the leak. Static HTML, no JavaScript                             |
 | `apps/app`       | The product. One folder per feature, such as `check` or `cash-out`        |
-| `apps/history`   | Writes `history.bin`: every past payout, 24 bytes each                    |
+| `apps/history`   | Writes `payouts.bin`: every past payout, 27 bytes each                    |
 | `packages/zcash` | Reads and verifies Zcash data. No UI, and it runs in Node.js and browsers |
 
 Dependencies point one way: apps import packages, and features do not import each other. Code moves
@@ -58,12 +58,13 @@ to a package when a second app needs it.
 
 ### Snitch Check
 
-1. The page downloads `history.bin`, the same file for every visitor.
+1. The page downloads `payouts.bin`, the same file for every visitor.
 2. It asks a light server for the newest transactions of the _bridge_ address, starting where the
    file ends.
 3. The visitor pastes an address. The page compares it with the payouts on the device.
 
-The file stores a hash of each receiver, so it is not a ready-made list of addresses.
+The file stores the first 11 bytes of each receiver, its diversifier. That is enough to confirm an
+address you know, but not to work out one you don't. So the file is not a ready-made list of addresses.
 
 ### Invoice and payment
 
@@ -311,7 +312,7 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
 | Decision                        | Reason                                                                                                                  | Instead of                                              |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | No API                          | A server that answers questions about addresses learns the addresses                                                    | A lookup service on `api.nosnitch.xyz`                  |
-| One history file for everyone   | About 1.1 MB for four months, and a lookup takes milliseconds                                                           | Reading the chain in the browser, which takes minutes   |
+| One history file for everyone   | About 1.2 MB for four months, and a lookup takes milliseconds                                                           | Reading the chain in the browser, which takes minutes   |
 | Invoices in the link            | Nothing to store, leak, or delete                                                                                       | A database with a short link for each invoice           |
 | No smart contract               | A plain USDT transfer works in every wallet, with nothing to audit                                                      | An escrow or router contract                            |
 | 1Click without an API key       | It costs 0.25% of each payment, but a key in the browser would be public                                                | A key behind an API, which would then see every payment |
@@ -325,7 +326,7 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS──▶ nginx on the VPS �
 - The sanctions list on BNB Chain does not contain every sanctioned address. 1Click also screens
   payments itself.
 - History starts at block 3,467,876 on 1 September 2026, the first payout the light servers return.
-- The file grows with use, by about 9 kB a day so far. If it becomes too large for phones, it can be
+- The file grows with use, by about 10 kB a day so far. If it becomes too large for phones, it can be
   split by month without changing the format.
 - If the bridge starts using a private key for its payouts, new payouts become unreadable. Snitch
   Check would then only cover the past, and receipts would need another proof.

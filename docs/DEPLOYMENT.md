@@ -55,7 +55,7 @@ Coolify handles a Compose application differently from its other build strategie
 | ----------------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------- |
 | DNS records `@` and `app`                                                                 | A records to the server, proxied | Hides the server. There is no `www` record                                        |
 | SSL/TLS encryption mode                                                                   | Full, then Full (strict)         | The first certificate check runs before the server has a valid certificate        |
-| Browser Cache TTL                                                                         | Respect Existing Headers         | The default of 4 hours would replace the 5 minutes of `history.bin`               |
+| Browser Cache TTL                                                                         | Respect Existing Headers         | The default of 4 hours would replace the 5 minutes of `payouts.bin`               |
 | Rocket Loader, Email Address Obfuscation, Web Analytics, Cloudflare Fonts, Bot Fight Mode | off                              | They add scripts or styles to the pages, which the Content Security Policy blocks |
 
 #### Country rule
@@ -117,7 +117,7 @@ Its volume starts empty.
 `history` runs the job, waits an hour, and repeats. After a failed run it waits 5 minutes. The last
 good file stays online either way.
 
-The container turns unhealthy when `history.bin` is more than three hours old. It keeps trying, and
+The container turns unhealthy when `payouts.bin` is more than three hours old. It keeps trying, and
 its log shows the reason:
 
 - `No Zcash light server gave a complete answer`: both servers failed. The lines below it say why.
@@ -144,7 +144,7 @@ From anywhere:
 ```sh
 curl -sI https://nosnitch.xyz/no-such-page        # 404
 curl -sI https://app.nosnitch.xyz/invoice         # 200, and the Content Security Policy of the app
-curl -sI https://app.nosnitch.xyz/history.bin     # 200, max-age=300, modified about an hour ago at most
+curl -sI https://app.nosnitch.xyz/payouts.bin     # 200, max-age=300, modified about an hour ago at most
 ```
 
 Then open <https://app.nosnitch.xyz> in a browser. The latest payouts appear, and the console shows

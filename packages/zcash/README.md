@@ -35,8 +35,8 @@ transaction. Don't show that as "private".
 ## Check an address
 
 NoSnitch collects all payouts of the bridge since September 2026 in one file, and adds new ones every
-hour. Everyone gets the same file, so nobody learns which address you look for. It has hashes of the
-receivers instead of their addresses.
+hour. Everyone gets the same file, so nobody learns which address you look for. It has only a
+part of each address, which is not enough to work out the rest.
 
 ```ts
 import { findPayouts, type HistoryPayout, parseAddress } from "@nosnitch/zcash";
@@ -44,13 +44,46 @@ import { findPayouts, type HistoryPayout, parseAddress } from "@nosnitch/zcash";
 export async function pastPayouts(text: string): Promise<HistoryPayout[] | null> {
   const address = parseAddress(text);
   if (address?.kind !== "shielded" || !address.orchard) return null; // can't be checked
-  const response = await fetch("https://app.nosnitch.xyz/history.bin");
+  const response = await fetch("https://app.nosnitch.xyz/payouts.bin");
   if (!response.ok) throw new Error("The past payouts are not available");
   return findPayouts(new Uint8Array(await response.arrayBuffer()), address.orchard);
 }
 ```
 
-Many wallets make a new address for each payment. Check all of them.
+Many wallets make a new address for each payment. Check all of them, or use a viewing key.
+
+## Check a whole wallet
+
+A viewing key (`uview1…` or `uivk1…`) finds the payouts to every address of a wallet at once.
+
+```ts
+import { findWalletPayouts, type History, parseViewingKey } from "@nosnitch/zcash";
+
+export async function publicPayouts(history: History, viewingKey: string) {
+  const key = parseViewingKey(viewingKey);
+  if (!key) throw new Error("This is not a viewing key with an Orchard part");
+  return findWalletPayouts(history, key);
+}
+```
+
+A viewing key can't spend, but it shows everything the wallet gets. Use it only on its owner's device, and
+don't store or send it.
+
+It finds addresses that a wallet numbered below 2⁴⁸. That includes wallets that count up, and those that
+use the time, as `librustzcash` does. It misses a wallet that numbers its addresses at random.
+
+## Make a new address
+
+Two payments to one address can be linked. With a viewing key, every payment can get its own address:
+
+```ts
+import { newReceiver, orchardAddress, ownsReceiver, type ViewingKey } from "@nosnitch/zcash";
+
+export function nextAddress(key: ViewingKey, addressInWallet: Uint8Array): string {
+  if (!ownsReceiver(key, addressInWallet)) throw new Error("This key belongs to another wallet");
+  return orchardAddress(newReceiver(key));
+}
+```
 
 ## Add the newest payouts
 
@@ -69,6 +102,7 @@ export async function newerThan(history: History) {
 
 - It reads Orchard and Ironwood outputs. The bridge doesn't pay out to Sapling.
 - It knows mainnet only.
-- Nobody outside the project has audited it. It only reads public data and never needs a private key.
+- Nobody outside the project has audited it. It never needs a key that can
+  spend.
 
 [MIT License](https://github.com/nosnitch-xyz/nosnitch/blob/main/LICENSE)

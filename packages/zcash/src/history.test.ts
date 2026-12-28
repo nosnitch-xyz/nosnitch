@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import {
   emptyHistory,
   extendHistory,
   findPayouts,
+  findWalletPayouts,
   historyFigures,
   historyRange,
   latestPayouts,
   payoutCount,
 } from "./history.ts";
+import vectors from "./test-vectors/viewing-keys.json" with { type: "json" };
+import { newReceiver, parseViewingKey, receiverAt } from "./viewing-key.ts";
 
 const alice = new Uint8Array(43).fill(1);
 const bob = new Uint8Array(43).fill(2);
@@ -40,9 +44,30 @@ test("lists the newest payouts first", () => {
   assert.deepEqual(heights(9), [3, 2, 1]);
 });
 
-test("does not contain the receiver itself", () => {
-  const history = extendHistory(emptyHistory(1), [payout(alice, 1)], 1);
-  assert.equal(Buffer.from(history).includes(Buffer.from(alice.subarray(0, 8))), false);
+test("finds the payouts to all addresses of a wallet", async () => {
+  const key = parseViewingKey(vectors[0]?.full ?? "");
+  assert.ok(key);
+  const strangers = Array.from({ length: 1500 }, () => new Uint8Array(randomBytes(43)));
+  const timeBased = 2n ** 32n + 1_800_000_000n;
+  const receivers = [
+    receiverAt(key, 0n),
+    ...strangers,
+    receiverAt(key, timeBased),
+    newReceiver(key),
+  ];
+  const payouts = receivers.map((receiver, i) => payout(receiver, i + 1, BigInt(i)));
+  const found = await findWalletPayouts(extendHistory(emptyHistory(1), payouts, 9999), key);
+  assert.deepEqual(
+    found.map(({ zatoshi }) => zatoshi),
+    [0n, 1501n, 1502n],
+  );
+  assert.deepEqual([found[0]?.index, found[1]?.index], [0n, timeBased]);
+});
+
+test("does not contain the key that completes an address", () => {
+  const receiver = Uint8Array.from({ length: 43 }, (_, i) => i + 100);
+  const history = extendHistory(emptyHistory(1), [payout(receiver, 1)], 1);
+  assert.equal(Buffer.from(history).includes(Buffer.from(receiver.subarray(11, 13))), false);
 });
 
 test("rejects damaged files and payouts outside the new blocks", () => {
