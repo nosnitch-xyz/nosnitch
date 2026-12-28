@@ -9,10 +9,11 @@ const HEIGHT = 1000;
 
 const { days: allDays, ...totals } = historyFigures(readFileSync(HISTORY));
 const days = allDays.slice(0, -1); // the last day isn't over
-const most = days.reduce((top, day) => (day.payouts > top.payouts ? day : top));
+const most = Math.max(...days.map(({ payouts }) => payouts));
+const busiest = days.find(({ payouts }) => payouts === most);
 
 const bar = ({ payouts }: HistoryFigures["days"][number], i: number) => {
-  const height = Math.max(4, Math.round((payouts / most.payouts) * HEIGHT));
+  const height = Math.max(4, Math.round((payouts / most) * HEIGHT));
   return `M${String(i * 10 + 1)} ${String(HEIGHT)}v-${String(height)}h8v${String(height)}z`;
 };
 const size = `${String(days.length * 10)} ${String(HEIGHT)}`;
@@ -28,5 +29,5 @@ console.log({
   linkedShare: totals.linkedPayouts / totals.payouts,
   from: date(days[0]?.start),
   to: date(allDays.at(-1)?.start),
-  busiestDay: `${date(most.start)}: ${String(most.payouts)}`,
+  busiestDay: `${date(busiest?.start)}: ${String(most)}`,
 });
