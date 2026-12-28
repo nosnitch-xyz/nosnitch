@@ -4,6 +4,7 @@ import {
   emptyHistory,
   extendHistory,
   findPayouts,
+  historyFigures,
   historyRange,
   latestPayouts,
   payoutCount,
@@ -49,4 +50,31 @@ test("rejects damaged files and payouts outside the new blocks", () => {
   assert.throws(() => historyRange(history.subarray(0, -1)), /damaged/);
   assert.throws(() => extendHistory(history, [payout(bob, 10)], 20), RangeError);
   assert.throws(() => extendHistory(history, [payout(bob, 21)], 20), RangeError);
+});
+
+test("adds up payouts by day and by receiver", () => {
+  const day = 86_400;
+  const at = (receiver: Uint8Array, height: number, time: number, zatoshi: bigint) => ({
+    ...payout(receiver, height, zatoshi),
+    time,
+  });
+  const payouts = [
+    at(alice, 1, 10 * day + 5, 1n),
+    at(bob, 2, 11 * day - 1, 2n),
+    at(alice, 3, 12 * day, 4n),
+    at(alice, 4, 12 * day - 1, 8n), // block times may run backwards a little
+  ];
+  assert.deepEqual(historyFigures(extendHistory(emptyHistory(1), payouts, 4)), {
+    payouts: 4,
+    zatoshi: 15n,
+    receivers: 2,
+    linkedPayouts: 3,
+    mostToOne: 3,
+    days: [
+      { start: 10 * day, payouts: 2, zatoshi: 3n },
+      { start: 11 * day, payouts: 1, zatoshi: 8n },
+      { start: 12 * day, payouts: 1, zatoshi: 4n },
+    ],
+  });
+  assert.deepEqual(historyFigures(emptyHistory(1)).days, []);
 });
