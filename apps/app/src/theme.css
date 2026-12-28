@@ -44,6 +44,11 @@
   --neutral-background-strong: #232949;
 }
 
+/* The outline of secondary buttons. Fields use the same color as a fill, so they keep the fainter one. */
+[data-theme="dark"] :is(a, button) {
+  --neutral-alpha-weak: rgb(133 141 184 / 35%);
+}
+
 [data-theme] {
   --brand-solid-medium: var(--copy);
   --brand-solid-strong: var(--paper);

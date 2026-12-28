@@ -1,14 +1,14 @@
 import { Button, Column, Heading, Row, SmartLink, Text } from "@once-ui-system/core";
+import { Panel } from "../Panel.tsx";
 import { CopyField } from "./CopyField.tsx";
 import { forgetCashOut } from "./cash-out.ts";
-import { Panel } from "./Panel.tsx";
 import { SUPPORT_URL } from "./texts.ts";
 
 /** A cash-out that an older version of this page saved. ZEC may be on its way, so it stays. */
 export function Unreadable({ saved }: Readonly<{ saved: string }>) {
   const [depositAddress] = /\bt1\w{33}\b/.exec(saved) ?? [];
   return (
-    <Panel label="Your cash-out">
+    <Panel aria-label="Your cash-out">
       <Column gap="12" role="status">
         <Heading as="h2" textVariant="display-strong-xs">
           We can’t read the cash-out saved in this browser

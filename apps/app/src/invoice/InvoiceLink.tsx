@@ -1,12 +1,7 @@
-import { Button, Column, Heading, Input, Row, Text } from "@once-ui-system/core";
+import { Button, Heading, Input, Row, Text } from "@once-ui-system/core";
 import { useState } from "react";
-import { Exposed, Redacted } from "../Evidence.tsx";
 import { encodeInvoice, type Invoice } from "../lib/invoice-link.ts";
-
-/** Moves keyboard and screen reader users to the link when it appears. */
-function focus(element: HTMLElement | null) {
-  element?.focus();
-}
+import { Panel } from "../Panel.tsx";
 
 type InvoiceLinkProps = Readonly<{ invoice: Invoice; pastedAddress: string }>;
 
@@ -32,19 +27,7 @@ export function InvoiceLink({ invoice, pastedAddress }: InvoiceLinkProps) {
   };
 
   return (
-    <Column
-      as="section"
-      ref={focus}
-      tabIndex={-1}
-      aria-labelledby="link-title"
-      className="focus-ring"
-      background="surface"
-      border
-      radius="l"
-      padding="24"
-      gap="16"
-      fillWidth
-    >
+    <Panel aria-labelledby="link-title">
       <Heading as="h2" id="link-title" textVariant="display-strong-xs">
         Your invoice link is ready
       </Heading>
@@ -71,25 +54,14 @@ export function InvoiceLink({ invoice, pastedAddress }: InvoiceLinkProps) {
         The link holds the whole invoice, and anyone who has it can read it. We don’t store it or
         send it anywhere, so keep a copy.
       </Text>
-      <Text>
-        Once it is paid, anyone can read the amount, <Exposed>{invoice.amount} USDT</Exposed>, your
-        client’s wallet, and this address:{" "}
-        <Exposed>
-          <span style={{ overflowWrap: "anywhere" }}>{invoice.address}</span>
-        </Exposed>
-      </Text>
       {invoice.address !== pastedAddress && (
         <Text>
-          It looks different from the address you pasted because we kept only the Orchard part, so
-          that the rest doesn’t become public. It belongs to the same wallet. To check, send a
+          The address on it looks different from the one you pasted. We kept only the Orchard part,
+          so that the rest doesn’t become public. It belongs to the same wallet. To check, send a
           little ZEC to it from that wallet: once that confirms, your balance is lower only by the
           fee.
         </Text>
       )}
-      <Text>
-        What stays covered: your balance <Redacted label="not public" /> and where the ZEC goes next{" "}
-        <Redacted label="not public" />
-      </Text>
-    </Column>
+    </Panel>
   );
 }

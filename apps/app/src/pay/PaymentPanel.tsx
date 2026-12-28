@@ -1,6 +1,8 @@
 import { Button, Column, Heading, Row, SmartLink, Spinner, Text } from "@once-ui-system/core";
 import type { ReactNode, Ref } from "react";
 import type { Invoice } from "../lib/invoice-link.ts";
+import { Panel } from "../Panel.tsx";
+import { Steps } from "../Steps.tsx";
 import { CopyButton } from "./CopyButton.tsx";
 import { describe } from "./describe.tsx";
 import type { Payment } from "./payment.ts";
@@ -79,7 +81,29 @@ function Support({ depositAddress }: Readonly<{ depositAddress: string }>) {
   );
 }
 
-interface PanelProps {
+// The last one is not called "Paid", so that nobody reads that word before it is true.
+const STEPS = ["Connect", "Send", "Exchange", "Arrive"];
+
+/** How many steps are done, or null while nothing is on its way to being paid. */
+function stepsDone(state: State): number | null {
+  switch (state.step) {
+    case "unpaid":
+      return state.wallet.status === "ready" ? 1 : 0;
+    case "preparing":
+    case "confirming":
+      return 1;
+    case "sent":
+      return 2;
+    case "delivering":
+      return 3;
+    case "paid":
+      return STEPS.length;
+    default:
+      return null;
+  }
+}
+
+interface PaymentPanelProps {
   ref: Ref<HTMLDivElement>;
   state: State;
   invoice: Invoice;
@@ -89,24 +113,14 @@ interface PanelProps {
 }
 
 /** Shows one state. It stays in the page while the state changes, so that focus and announcements work. */
-export function Panel(props: Readonly<PanelProps>) {
+export function PaymentPanel(props: Readonly<PaymentPanelProps>) {
   const { ref, state, invoice, payment, act, children } = props;
   const { title, text, isBusy } = describe(state, invoice);
+  const done = stepsDone(state);
   const needsHelp = state.step === "failed" || (state.step === "sent" && state.isLate);
   return (
-    <Column
-      as="section"
-      ref={ref}
-      tabIndex={-1}
-      aria-labelledby="step-title"
-      className="focus-ring"
-      background="surface"
-      border
-      radius="l"
-      padding="24"
-      gap="24"
-      fillWidth
-    >
+    <Panel ref={ref} aria-labelledby="step-title">
+      {done !== null && <Steps names={STEPS} done={done} />}
       <Column gap="12" role="status" fillWidth>
         <Row gap="12" vertical="center">
           {isBusy && <Spinner size="s" />}
@@ -119,6 +133,6 @@ export function Panel(props: Readonly<PanelProps>) {
       {children}
       {needsHelp && <Support depositAddress={state.saved.quote.depositAddress} />}
       <Actions state={state} payment={payment} act={act} />
-    </Column>
+    </Panel>
   );
 }
