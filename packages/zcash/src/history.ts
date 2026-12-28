@@ -94,3 +94,53 @@ export function latestPayouts(history: History, limit: number): HistoryPayout[] 
     return readRow(history.subarray(end - ROW_LENGTH, end));
   });
 }
+
+const SECONDS_PER_DAY = 86_400;
+
+export interface HistoryFigures {
+  payouts: number;
+  zatoshi: bigint;
+  receivers: number;
+  /** Payouts to a receiver that got more than one, so anyone can add them up. */
+  linkedPayouts: number;
+  /** Payouts to the receiver that got the most. */
+  mostToOne: number;
+  /** One entry for every day in UTC since the first payout, also for days without any. */
+  days: { start: number; payouts: number; zatoshi: bigint }[];
+}
+
+/** Adds up all payouts. The receivers stay hashes, so this names nobody. */
+export function historyFigures(history: History): HistoryFigures {
+  const perReceiver = new Map<bigint, number>();
+  const days: HistoryFigures["days"] = [];
+  let zatoshi = 0n;
+  for (let offset = HEADER_LENGTH; offset < history.length; offset += ROW_LENGTH) {
+    const row = history.subarray(offset, offset + ROW_LENGTH);
+    const key = new DataView(row.buffer, row.byteOffset).getBigUint64(0);
+    const payout = readRow(row);
+    perReceiver.set(key, (perReceiver.get(key) ?? 0) + 1);
+    zatoshi += payout.zatoshi;
+
+    const start = payout.time - (payout.time % SECONDS_PER_DAY);
+    const index = days[0] ? Math.max(0, (start - days[0].start) / SECONDS_PER_DAY) : 0;
+    while (days.length <= index)
+      days.push({
+        start: (days.at(-1)?.start ?? start - SECONDS_PER_DAY) + SECONDS_PER_DAY,
+        payouts: 0,
+        zatoshi: 0n,
+      });
+    const day = days[index];
+    if (!day) continue; // cannot happen: the loop above added it
+    day.payouts += 1;
+    day.zatoshi += payout.zatoshi;
+  }
+  const counts = [...perReceiver.values()];
+  return {
+    payouts: payoutCount(history),
+    zatoshi,
+    receivers: perReceiver.size,
+    linkedPayouts: counts.reduce((sum, count) => (count > 1 ? sum + count : sum), 0),
+    mostToOne: counts.reduce((most, count) => Math.max(most, count), 0),
+    days,
+  };
+}
