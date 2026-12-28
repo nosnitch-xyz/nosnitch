@@ -18,3 +18,15 @@ export function formatCount(count: number): string {
 export function formatTime(seconds: number): string {
   return minute.format(seconds * 1000);
 }
+
+const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
+
+/** Formats the start of a day in UTC. */
+export function formatDay(seconds: number): string {
+  return day.format(seconds * 1000);
+}
+
+export function formatMonth(seconds: number): string {
+  return month.format(seconds * 1000);
+}

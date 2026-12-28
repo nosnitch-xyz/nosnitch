@@ -1,0 +1,66 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
+
+/*
+ * The look of a carbon copy, shared with the landing page. White paper shows what someone was given,
+ * yellow copies show what anyone can read, and both lie on a desk in the blue-black of carbon paper.
+ */
+:root {
+  --paper: #fbfbf9;
+  --copy: #ffd83d;
+  --ink: #12152b;
+  --carbon: #24339c;
+  --redaction: #3b4376;
+
+  /* Once UI falls back to the browser's serif font without these. */
+  --font-heading: "Archivo Variable", system-ui, sans-serif;
+  --font-body: "Archivo Variable", system-ui, sans-serif;
+  --font-label: "Archivo Variable", system-ui, sans-serif;
+  --font-code: "Martian Mono Variable", ui-monospace, monospace;
+
+  /* The "custom" neutral of Once UI, from the desk to white. */
+  --scheme-neutral-100: #0e1226;
+  --scheme-neutral-200: #181d38;
+  --scheme-neutral-300: #333a63;
+  --scheme-neutral-400: #4b5384;
+  --scheme-neutral-500: #666e9e;
+  --scheme-neutral-600: #858db8;
+  --scheme-neutral-700: #a9afcf;
+  --scheme-neutral-800: #c3c8e0;
+  --scheme-neutral-900: #d5d9ea;
+  --scheme-neutral-1000: #e5e7f2;
+  --scheme-neutral-1100: #f1f2f8;
+  --scheme-neutral-1200: #fbfbf9;
+  --scheme-neutral-600-15: rgb(133 141 184 / 15%);
+  --scheme-neutral-600-30: rgb(133 141 184 / 30%);
+  --scheme-neutral-600-50: rgb(133 141 184 / 50%);
+}
+
+[data-theme="dark"] {
+  --page-background: #0e1226;
+  --surface-background: #181d38;
+  --neutral-background-weak: #0e1226;
+  --neutral-background-medium: #181d38;
+  --neutral-background-strong: #232949;
+}
+
+[data-theme] {
+  --brand-solid-medium: var(--copy);
+  --brand-solid-strong: var(--paper);
+  --brand-on-solid-strong: var(--ink);
+}
+
+body {
+  background: var(--page-background);
+}
+
+h1,
+h2 {
+  font-stretch: 116%;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h1 {
+  line-height: 1.04;
+}

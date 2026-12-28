@@ -224,6 +224,12 @@ importers:
 
   apps/app:
     dependencies:
+      '@fontsource-variable/archivo':
+        specifier: ~5.3.1
+        version: 5.3.1
+      '@fontsource-variable/martian-mono':
+        specifier: ~5.3.1
+        version: 5.3.1
       '@noble/curves':
         specifier: ^2.5.2
         version: 2.5.2

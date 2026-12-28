@@ -1,0 +1,91 @@
+.sheet {
+  --redaction: #05070f;
+
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 0.1875rem;
+  color: var(--ink);
+  line-height: 1.45;
+  box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 55%);
+}
+
+.paper {
+  background: var(--paper);
+}
+
+/* Typed through carbon paper. All of it is public, so nothing needs a highlighter. */
+.copy {
+  color: var(--carbon);
+  background: var(--copy);
+}
+
+.copy mark {
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+
+.copy a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.3125rem;
+  font-stretch: 108%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.facts {
+  margin: 0;
+}
+
+.fact,
+.long {
+  padding-block: 0.75rem;
+  border-top: 1px solid rgb(18 21 43 / 18%);
+  break-inside: avoid;
+}
+
+.fact {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+}
+
+.fact dt,
+.long dt {
+  flex: none;
+  color: rgb(18 21 43 / 72%);
+}
+
+.copy dt {
+  color: inherit;
+}
+
+.fact dd,
+.long dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.fact dd {
+  text-align: right;
+}
+
+.long dd {
+  margin-top: 0.25rem;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  font-stretch: 80%;
+  font-weight: 500;
+  line-height: 1.6;
+}
