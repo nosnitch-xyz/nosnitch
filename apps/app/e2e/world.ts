@@ -50,8 +50,11 @@ export class World {
     await this.wallet.install(context);
     await context.route("**/*", (route) => this.#answer(route));
     context.on("request", (request) => {
-      // Addresses and invoices must stay out of every URL that leaves the browser.
+      // Addresses and invoices must stay out of every URL that leaves the browser. Viewing keys must
+      // not leave it at all.
       if (/u1[\da-z]{20}|#./.test(request.url())) this.problems.push(`Sent: ${request.url()}`);
+      if (/uview1|uivk1/.test(request.url() + (request.postData() ?? "")))
+        this.problems.push(`Sent a viewing key to ${request.url()}`);
     });
     context.on("weberror", (error) => this.problems.push(String(error.error())));
     context.on("console", (message) => {

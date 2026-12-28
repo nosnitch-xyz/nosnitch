@@ -1,3 +1,4 @@
+import { ownsReceiver, parseAddress, parseViewingKey, type ViewingKey } from "@nosnitch/zcash";
 import { type Provider, WalletError } from "./bnb-chain/index.ts";
 
 /**
@@ -53,6 +54,20 @@ export async function connectNoirWallet(): Promise<string> {
   const { shielded } = (account ?? {}) as { shielded?: unknown };
   if (typeof shielded !== "string") throw new WalletError("failed");
   return shielded;
+}
+
+/**
+ * Asks for the viewing key of the account. The wallet warns twice, because the key shows all payments, so
+ * keep it in memory only. Throws if the key doesn't belong to the wallet's own address: money sent to an
+ * address made with it would be lost.
+ */
+export async function requestViewingKey(): Promise<ViewingKey> {
+  const address = parseAddress(await connectNoirWallet());
+  const text = await ask("zcash_exportViewingKey");
+  const key = typeof text === "string" ? parseViewingKey(text) : null;
+  const orchard = address?.kind === "shielded" ? address.orchard : null;
+  if (!key || !orchard || !ownsReceiver(key, orchard)) throw new WalletError("failed");
+  return key;
 }
 
 /**

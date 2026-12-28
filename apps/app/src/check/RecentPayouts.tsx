@@ -11,12 +11,12 @@ export function RecentPayouts({ history }: Readonly<{ history: History }>) {
     <Sheet tone="copy" title="Latest payouts anyone can read">
       <PayoutList
         payouts={latestPayouts(history, LIMIT)}
-        receiver={
+        receiver={() => (
           <>
             {" to "}
             <Redacted label="an address we don’t show" />
           </>
-        }
+        )}
       />
       <span>We cover the addresses here. The chain doesn’t.</span>
     </Sheet>
