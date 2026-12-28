@@ -1,7 +1,9 @@
 import { orchardAddress } from "@nosnitch/zcash";
 import { Button, Column, Input } from "@once-ui-system/core";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import { Redacted } from "../Evidence.tsx";
 import { formatCount } from "../format.ts";
+import { InvoiceSheet, type InvoiceText, PublicSheet } from "../InvoiceSheets.tsx";
 import { serverTime } from "../lib/clock.ts";
 import {
   addressError,
@@ -14,7 +16,9 @@ import {
   removeHidden,
 } from "../lib/invoice-link.ts";
 import { rememberAddress } from "../lib/used-addresses.ts";
+import { Columns, Stack } from "../PageFrame.tsx";
 import { PageIntro } from "../PageIntro.tsx";
+import { Fact } from "../Sheet.tsx";
 import { AddressField } from "./AddressField.tsx";
 import { InvoiceLink } from "./InvoiceLink.tsx";
 import { useAddressCheck } from "./useAddressCheck.ts";
@@ -36,6 +40,61 @@ function useClockError() {
     );
   }, []);
   return error;
+}
+
+type DetailFieldsProps = Readonly<
+  Pick<Invoice, "note" | "from"> & {
+    edit: (field: "note" | "from") => (value: string) => void;
+  }
+>;
+
+function DetailFields({ note, from, edit }: DetailFieldsProps) {
+  return (
+    <>
+      <Input
+        id="note"
+        label="What it is for (optional)"
+        value={note}
+        onValueChange={edit("note")}
+        maxLength={MAX_NOTE_LENGTH}
+        characterCount
+        focusRing
+        autoComplete="off"
+      />
+      <Input
+        id="from"
+        label="Your name (optional)"
+        description="Your client sees this name. Nobody checks that it is yours."
+        value={from}
+        onValueChange={edit("from")}
+        maxLength={MAX_FROM_LENGTH}
+        characterCount
+        focusRing
+        autoComplete="off"
+      />
+    </>
+  );
+}
+
+/** What the client gets to see, and what everyone else does. It changes while the form is filled in. */
+function Preview(invoice: InvoiceText) {
+  return (
+    <>
+      <InvoiceSheet {...invoice} />
+      <PublicSheet
+        title="What anyone can read once it is paid"
+        amount={invoice.amount}
+        payer="your client’s wallet"
+      >
+        <Fact label="Your balance">
+          <Redacted label="not public" />
+        </Fact>
+        <Fact label="Where the ZEC goes next">
+          <Redacted label="not public" />
+        </Fact>
+      </PublicSheet>
+    </>
+  );
 }
 
 export default function NewInvoice() {
@@ -79,61 +138,51 @@ export default function NewInvoice() {
   };
 
   return (
-    <>
-      <PageIntro title="Get paid without oversharing.">
-        Make a link for one payment. Your client pays in USDT, and you get shielded ZEC.
-      </PageIntro>
-      <form onSubmit={submit} noValidate>
-        <Column gap="24">
-          <AddressField
-            value={text.address}
-            onValueChange={edit("address")}
-            error={visibleErrors.address}
-            check={check}
-            retry={retry}
-          />
-          <Input
-            id="amount"
-            label="Amount in USDT"
-            description={`From ${formatCount(MIN_USDT)} to ${formatCount(MAX_USDT)} USDT.`}
-            value={text.amount}
-            onValueChange={edit("amount")}
-            error={visibleErrors.amount !== null}
-            errorMessage={visibleErrors.amount}
-            required
-            focusRing
-            inputMode="decimal"
-            autoComplete="off"
-          />
-          <Input
-            id="note"
-            label="What it is for (optional)"
-            value={text.note}
-            onValueChange={edit("note")}
-            maxLength={MAX_NOTE_LENGTH}
-            characterCount
-            focusRing
-            autoComplete="off"
-          />
-          <Input
-            id="from"
-            label="Your name (optional)"
-            description="Your client sees this name. Nobody checks that it is yours."
-            value={text.from}
-            onValueChange={edit("from")}
-            maxLength={MAX_FROM_LENGTH}
-            characterCount
-            focusRing
-            autoComplete="off"
-          />
-          <Button type="submit" loading={isChecking}>
-            {check?.status === "used" || check?.status === "reused"
-              ? "Create link anyway"
-              : "Create link"}
-          </Button>
-        </Column>
-      </form>
-      {invoice && <InvoiceLink key={invoice.created} invoice={invoice} pastedAddress={address} />}
-    </>
+    <Columns>
+      <Stack>
+        <PageIntro title="Get paid without oversharing.">
+          Make a link for one payment. Your client pays in USDT, and you get shielded ZEC.
+        </PageIntro>
+        <form onSubmit={submit} noValidate>
+          <Column gap="24">
+            <AddressField
+              value={text.address}
+              onValueChange={edit("address")}
+              error={visibleErrors.address}
+              check={check}
+              retry={retry}
+            />
+            <Input
+              id="amount"
+              label="Amount in USDT"
+              description={`From ${formatCount(MIN_USDT)} to ${formatCount(MAX_USDT)} USDT.`}
+              value={text.amount}
+              onValueChange={edit("amount")}
+              error={visibleErrors.amount !== null}
+              errorMessage={visibleErrors.amount}
+              required
+              focusRing
+              inputMode="decimal"
+              autoComplete="off"
+            />
+            <DetailFields note={text.note} from={text.from} edit={edit} />
+            <Button type="submit" loading={isChecking}>
+              {check?.status === "used" || check?.status === "reused"
+                ? "Create link anyway"
+                : "Create link"}
+            </Button>
+          </Column>
+        </form>
+      </Stack>
+      <Stack>
+        {invoice && <InvoiceLink key={invoice.created} invoice={invoice} pastedAddress={address} />}
+        <Preview
+          address={orchard ? orchardAddress(orchard) : ""}
+          amount={errors.amount ? "" : amount}
+          from={text.from.trim()}
+          note={text.note.trim()}
+        />
+      </Stack>
+    </Columns>
   );
 }

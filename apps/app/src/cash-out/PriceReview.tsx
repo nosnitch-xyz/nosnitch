@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Exposed, Redacted } from "../Evidence.tsx";
 import { formatZec } from "../format.ts";
 import type { Price, Swap } from "../lib/one-click/index.ts";
+import { Panel } from "../Panel.tsx";
 import { startCashOut } from "./cash-out.ts";
-import { Panel } from "./Panel.tsx";
 import { problemText, showUsdt } from "./texts.ts";
 
 interface PriceReviewProps {
@@ -30,7 +30,7 @@ export function PriceReview({ swap, price, isRefundShortened }: Readonly<PriceRe
   };
 
   return (
-    <Panel label="Price">
+    <Panel aria-label="Price">
       <Heading as="h2" textVariant="display-strong-xs">
         {`About ${showUsdt(price.amountOut)} for ${formatZec(swap.amount)}`}
       </Heading>

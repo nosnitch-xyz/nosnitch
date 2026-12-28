@@ -2,6 +2,7 @@ import { Button, Column, Feedback, Heading, Row, SmartLink, Text } from "@once-u
 import { useEffect, useState } from "react";
 import { formatZec } from "../format.ts";
 import type { Quote, SwapStatus } from "../lib/one-click/index.ts";
+import { Panel } from "../Panel.tsx";
 import { CopyField } from "./CopyField.tsx";
 import {
   type CashOut,
@@ -12,7 +13,6 @@ import {
   type Stage,
   stageOf,
 } from "./cash-out.ts";
-import { Panel } from "./Panel.tsx";
 import { PayOptions } from "./PayOptions.tsx";
 import { problemText, SUPPORT_URL, showUsdt, stageText } from "./texts.ts";
 import { useSwapStatus } from "./useSwapStatus.ts";
@@ -129,7 +129,7 @@ export function CashOutProgress({ cashOut }: Readonly<{ cashOut: CashOut }>) {
   };
 
   return (
-    <Panel label="Your cash-out">
+    <Panel aria-label="Your cash-out">
       <Column gap="12" role="status">
         <Heading as="h2" textVariant="display-strong-xs">
           {title}
