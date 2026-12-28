@@ -14,7 +14,7 @@ run it, and check it.
 
 Do these steps in order.
 
-1. **Cloudflare:** set everything in [the table below](#cloudflare), with the encryption mode on
+1. **Cloudflare:** set everything in [the section below](#cloudflare), with the encryption mode on
    **Full**.
 2. **Coolify:** create the application with [the settings below](#coolify) and deploy it. On the
    server, `curl http://127.0.0.1:4190/healthz` answers `ok`.
@@ -57,6 +57,21 @@ Coolify handles a Compose application differently from its other build strategie
 | SSL/TLS encryption mode                                                                   | Full, then Full (strict)         | The first certificate check runs before the server has a valid certificate        |
 | Browser Cache TTL                                                                         | Respect Existing Headers         | The default of 4 hours would replace the 5 minutes of `history.bin`               |
 | Rocket Loader, Email Address Obfuscation, Web Analytics, Cloudflare Fonts, Bot Fight Mode | off                              | They add scripts or styles to the pages, which the Content Security Policy blocks |
+
+#### Country rule
+
+The [1Click terms](https://docs.near-intents.org/security-compliance/restricted-jurisdictions.md)
+exclude some countries and regions. A custom rule under **Security rules** blocks the two pages that
+start a swap there, with the action **Block**. Snitch Check, new invoices, and receipts stay open.
+
+```text
+(http.host eq "app.nosnitch.xyz" and http.request.uri.path in {"/pay" "/cash-out"} and (ip.src.country in {"BY" "CF" "CU" "CD" "HT" "IR" "IQ" "KW" "LB" "LY" "ML" "MM" "KP" "PG" "RU" "SO" "SS" "SD" "SY" "VE" "YE"} or (ip.src.country eq "UA" and ip.src.region_code in {"43" "14" "65" "09" "40" "23"})))
+```
+
+- **The list changes.** Compare it with the page above before every release that touches payments.
+- **A new page that starts a swap** needs its path in the rule.
+- **To check it,** open **Rules → Rule simulator**, and enter the address of the page and a country. A
+  blocked page ends with `403 Access Denied`.
 
 ### nginx on the server
 
