@@ -8,7 +8,8 @@ import { bytesToNumberLE, numberToBytesLE } from "@noble/curves/utils.js";
 import { blake2b } from "@noble/hashes/blake2.js";
 
 // Section numbers refer to the Zcash protocol specification, https://zips.z.cash/protocol/protocol.pdf
-// Nothing here runs in constant time. That is safe, because every input is public chain data.
+// Nothing here runs in constant time. Payouts are public chain data. A viewing key is not, so use one
+// only on its owner's device, where nobody else can measure the time.
 
 export type Point = WeierstrassPoint<bigint>;
 
