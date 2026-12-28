@@ -1,6 +1,6 @@
 import { type HistoryPayout, parseAddress } from "@nosnitch/zcash";
 import { formatUsdt, type Provider, parseUsdt, WalletError } from "../lib/bnb-chain/index.ts";
-import type { Invoice } from "../lib/invoice-link.ts";
+import { earliestPayment, type Invoice } from "../lib/invoice-link.ts";
 import { isBadPrice, type Price, type Swap } from "../lib/one-click/index.ts";
 import { followPayment } from "./follow.ts";
 import { PaymentError, type Problem, toProblem } from "./problem.ts";
@@ -9,8 +9,6 @@ import { sendPayment } from "./send.ts";
 import { services as realServices, type Search, type Services } from "./services.ts";
 import type { State, Unpaid, WalletState } from "./state.ts";
 
-/** Block times are estimates, and the invoice's time comes from the clock of whoever made it. */
-const CLOCK_MARGIN_S = 15 * 60;
 const NO_WALLET: WalletState = { status: "none" };
 /** After these problems the page checks the wallet again before it shows the pay button. */
 const NEEDS_NEW_CHECK = new Set([
@@ -189,7 +187,7 @@ export class Payment {
 
   async #search(): Promise<Search & { fitting: HistoryPayout[] }> {
     const search = await this.#services.searchPayouts(this.#receiver);
-    const since = this.#invoice.created - CLOCK_MARGIN_S;
+    const since = earliestPayment(this.#invoice);
     this.#earlier = search.payouts.filter(({ time }) => time < since);
     return { ...search, fitting: search.payouts.filter(({ time }) => time >= since) };
   }

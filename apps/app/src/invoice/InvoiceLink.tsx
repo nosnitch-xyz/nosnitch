@@ -3,9 +3,9 @@ import { useState } from "react";
 import { encodeInvoice, type Invoice } from "../lib/invoice-link.ts";
 import { Panel } from "../Panel.tsx";
 
-type InvoiceLinkProps = Readonly<{ invoice: Invoice; pastedAddress: string }>;
+type InvoiceLinkProps = Readonly<{ invoice: Invoice; isSaved: boolean; pastedAddress: string }>;
 
-export function InvoiceLink({ invoice, pastedAddress }: InvoiceLinkProps) {
+export function InvoiceLink({ invoice, isSaved, pastedAddress }: InvoiceLinkProps) {
   const link = `${location.origin}/pay#${encodeInvoice(invoice)}`;
   const [message, setMessage] = useState("");
 
@@ -51,8 +51,10 @@ export function InvoiceLink({ invoice, pastedAddress }: InvoiceLinkProps) {
         <Text role="status">{message}</Text>
       </Row>
       <Text>
-        The link holds the whole invoice, and anyone who has it can read it. We don’t store it or
-        send it anywhere, so keep a copy.
+        The link holds the whole invoice, and anyone who has it can read it.{" "}
+        {isSaved
+          ? "This browser keeps it in the list below. We never get it."
+          : "We never get it, and your browser didn’t save it, so keep a copy."}
       </Text>
       {invoice.address !== pastedAddress && (
         <Text>

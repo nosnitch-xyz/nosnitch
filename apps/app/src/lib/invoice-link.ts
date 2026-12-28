@@ -25,6 +25,9 @@ export const MAX_USDT = 100_000;
 export const MAX_FROM_LENGTH = 60;
 export const MAX_NOTE_LENGTH = 140;
 
+/** Block times are estimates, and the invoice's time comes from the clock of whoever made it. */
+const CLOCK_MARGIN_S = 15 * 60;
+
 const AMOUNT = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 const TIMESTAMP = /^[1-9]\d{9}$/;
 // Control, formatting, and bidirectional characters, which can make a text look like another one.
@@ -89,4 +92,9 @@ export function encodeInvoice(invoice: Invoice): string {
   const fragment = writeFields([String(created), address, amount, from, note]);
   if (!decodeInvoice(fragment)) throw new RangeError("The invoice has a field that is not valid");
   return fragment;
+}
+
+/** An older payout to the address, in seconds since 1970, does not pay the invoice. Any newer one does. */
+export function earliestPayment({ created }: Invoice): number {
+  return created - CLOCK_MARGIN_S;
 }
