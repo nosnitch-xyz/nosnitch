@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatCount, formatZec } from "../format.ts";
 import { formatUsdt } from "../lib/bnb-chain/index.ts";
 import type { Check, Checks } from "./judge.ts";
+import styles from "./receipt.module.css";
 
 const RESULTS = {
   passed: { word: "Confirmed", icon: "check", color: "success-medium" },
@@ -49,7 +50,17 @@ function CheckItem<T>({ title, check, unavailable, children }: Readonly<CheckIte
 export function CheckList({ checks }: Readonly<{ checks: Checks }>) {
   const refundTo = checks.quote.status === "passed" ? checks.quote.fact.refundTo : "";
   return (
-    <Column as="section" gap="16" fillWidth>
+    <Column
+      as="section"
+      background="surface"
+      border
+      radius="s"
+      padding="32"
+      gap="16"
+      fillWidth
+      s={{ padding: "20" }}
+      className={styles.checks}
+    >
       <Heading as="h2" textVariant="display-strong-xs">
         Three checks
       </Heading>

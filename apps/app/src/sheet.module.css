@@ -27,8 +27,9 @@
   background: none;
 }
 
-.copy a {
-  color: inherit;
+/* Links look written in ink. */
+.sheet a {
+  color: var(--carbon);
   text-decoration: underline;
 }
 
@@ -88,4 +89,21 @@
   font-stretch: 80%;
   font-weight: 500;
   line-height: 1.6;
+}
+
+/* On paper, the sheet is the page itself. */
+@media print {
+  .sheet {
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .paper {
+    background: none;
+  }
+
+  .fact,
+  .long {
+    padding-block: 0.5rem;
+  }
 }

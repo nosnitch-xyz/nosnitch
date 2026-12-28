@@ -30,7 +30,7 @@ export function Meaning() {
         <ListItem>
           Whether the public servers are honest. After an hour or two, only one of our two BNB Chain
           servers still has the result of a transaction. For a second opinion, open the transaction
-          and the block above.
+          and the block in the receipt.
         </ListItem>
       </List>
     </Column>

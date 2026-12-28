@@ -2,6 +2,7 @@ import { Button, Column, Row, Text } from "@once-ui-system/core";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatTime } from "../format.ts";
 import { decodeReceipt, type Receipt } from "../lib/receipt-link.ts";
+import { Columns, Stack } from "../PageFrame.tsx";
 import { PageIntro } from "../PageIntro.tsx";
 import { CheckList } from "./CheckList.tsx";
 import { judge, type Verdict, verdictOf } from "./judge.ts";
@@ -21,7 +22,7 @@ const INTRO: Record<Verdict, { title: string; text: string }> = {
   },
   failed: {
     title: "This receipt doesn’t prove a payment.",
-    text: "It didn’t pass every check below. Don’t count the invoice as paid because of it.",
+    text: "It didn’t pass all three checks. Don’t count the invoice as paid because of it.",
   },
   unfinished: {
     title: "We couldn’t finish checking.",
@@ -62,28 +63,34 @@ function CheckedReceipt({ receipt }: Readonly<{ receipt: Receipt }>) {
           </Button>
         </Row>
       )}
-      <Paper receipt={receipt} checks={checks} verdict={verdict} />
-      <CheckList checks={checks} />
-      {verdict === "paid" && <Meaning />}
-      <Column gap="16" className={styles.screenOnly}>
-        <Text onBackground="neutral-medium">
-          Anyone with this link can read everything on this page. We never receive it. 1Click and
-          two public BNB Chain servers see which payment you look up. The Zcash server only sees
-          that you read a fixed part of the chain.
-        </Text>
-        {verdict !== "reading" && (
-          <Row>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                print();
-              }}
-            >
-              Print or save as PDF
-            </Button>
-          </Row>
-        )}
-      </Column>
+      <Columns>
+        <Stack>
+          <Paper receipt={receipt} checks={checks} verdict={verdict} />
+          <Column gap="16" className={styles.screenOnly}>
+            <Text onBackground="neutral-medium">
+              Anyone with this link can read everything on this page. We never receive it. 1Click
+              and two public BNB Chain servers see which payment you look up. The Zcash server only
+              sees that you read a fixed part of the chain.
+            </Text>
+            {verdict !== "reading" && (
+              <Row>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    print();
+                  }}
+                >
+                  Print or save as PDF
+                </Button>
+              </Row>
+            )}
+          </Column>
+        </Stack>
+        <Stack>
+          <CheckList checks={checks} />
+          {verdict === "paid" && <Meaning />}
+        </Stack>
+      </Columns>
     </>
   );
 }

@@ -1,63 +1,43 @@
-.paper {
-  padding: 32px;
-  border: 1px solid var(--neutral-on-background-strong);
-  background: var(--surface-background);
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
 
 /* Like a rubber stamp on a paper file. */
 .stamp {
-  padding: 4px 12px;
+  padding: 0.125rem 0.75rem;
   border: 3px double currentcolor;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   transform: rotate(-4deg);
-}
-
-.label {
-  flex: 0 0 13rem;
-}
-
-.value {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .printOnly {
   display: none;
 }
 
-@media (max-width: 768px) {
-  .paper {
-    padding: 20px;
-  }
-
-  .label {
-    flex: none;
-  }
-}
-
 /* This file is only loaded on the receipt page, so its print rules can reach the page frame. */
 @media print {
   :global(html) {
-    /* Dark ink on white paper, also if the screen is dark. */
-    --page-background: #fff;
-    --surface-background: #fff;
-    --neutral-on-background-strong: #000;
-    --neutral-on-background-medium: #333;
-    --brand-on-background-medium: #000;
-    --success-on-background-medium: #000;
-    --danger-on-background-medium: #000;
-    --warning-on-background-medium: #000;
-    --neutral-alpha-weak: #999;
-    --neutral-alpha-strong: #000;
     /* Browsers leave out backgrounds, which are the highlighter and the black bars here. */
     print-color-adjust: exact;
     zoom: 0.85; /* so the document fits on one page */
   }
 
-  :global(nav),
+  /* Dark ink on white paper, although the screen is dark. */
+  :global([data-theme="dark"]) {
+    color-scheme: light;
+    --page-background: #fff;
+    --surface-background: #fff;
+    --neutral-on-background-strong: #000;
+    --neutral-on-background-medium: #333;
+    --success-on-background-medium: #000;
+    --danger-on-background-medium: #000;
+    --warning-on-background-medium: #000;
+    --neutral-alpha-weak: #999;
+  }
+
   .screenOnly {
     display: none;
   }
@@ -66,18 +46,14 @@
     display: inline;
   }
 
-  .line {
-    flex-direction: row;
-    gap: 16px;
-    padding-block: 7px;
-    break-inside: avoid;
+  .printOnly a {
+    color: inherit;
+    text-decoration: underline;
   }
 
-  .label {
-    flex: 0 0 12rem;
-  }
-
-  .paper + section {
+  .checks {
+    padding: 0;
+    border: 0;
     break-before: page;
   }
 }
