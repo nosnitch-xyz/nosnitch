@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ACCOUNT, HASH } from "./bnb-wallet.ts";
 import { cannotPay, invoice, link, openAndConnect, pay } from "./invoice.ts";
 import { USDT, usdtDeposit } from "./one-click.ts";
@@ -81,7 +81,13 @@ test("two tabs that pay at the same time send one transfer", async ({ page, cont
   const other = await context.newPage();
   await openAndConnect(page);
   await openAndConnect(other);
-  await Promise.all([press(page, "Pay 20 USDT"), press(other, "Pay 20 USDT")]);
+  // A slow tab may already follow the other one's payment. Then its button is gone, as it should be.
+  const tryToPay = (tab: Page) =>
+    tab
+      .getByRole("button", { name: "Pay 20 USDT" })
+      .click({ timeout: 2000 })
+      .catch(() => undefined);
+  await Promise.all([tryToPay(page), tryToPay(other)]);
   await see(page, "Waiting for your USDT to arrive");
   await see(other, "Waiting for your USDT to arrive");
   expect([world.oneClick.quotes.length, world.wallet.sent.length]).toEqual([1, 1]);
