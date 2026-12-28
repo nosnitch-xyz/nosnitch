@@ -30,12 +30,15 @@ test("the person who gets paid sees the ZEC arrive", async ({ page, context, wor
   await create(page, ALICE.full, "Logo design");
   await create(page, BOB.full, "Website");
   await see(page, "ZEC arrived for 0 of 2");
+  await dontSee(page, "turn some of it into USDT");
 
   world.zcash.mine(ALICE, 2_480_000n);
   await press(page, "Check again");
   await see(page, "ZEC arrived for 1 of 2, 0.0248 ZEC in total");
   await expect(rows(page).filter({ hasText: "Logo design" })).toContainText("0.0248 ZEC arrived");
   await expect(rows(page).filter({ hasText: "Website" })).toContainText("Nothing yet");
+  const cashOut = page.getByRole("link", { name: "turn some of it into USDT" });
+  await expect(cashOut).toHaveAttribute("href", "/cash-out");
 
   const other = await context.newPage();
   await other.goto("/invoice");
