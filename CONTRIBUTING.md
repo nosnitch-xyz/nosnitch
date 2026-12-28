@@ -11,7 +11,7 @@ A new dependency needs a reason, its license, its state of maintenance, and the 
 
 ## Setup
 
-You need Node.js 24, pnpm, and [trufflehog](https://github.com/trufflesecurity/trufflehog).
+You need Node.js 24, pnpm, Chrome, and [trufflehog](https://github.com/trufflesecurity/trufflehog).
 `pnpm install` also turns on the pre-commit hook, which scans staged changes for secrets.
 
-Before opening a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+Before opening a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm e2e`.

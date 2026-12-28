@@ -15,6 +15,7 @@
     "format": "eslint --fix . --max-warnings 0 && biome check --write . && markdownlint-cli2 --fix",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "e2e": "pnpm --filter @nosnitch/app e2e",
     "build": "pnpm -r build"
   },
   "devDependencies": {
