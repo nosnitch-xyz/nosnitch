@@ -154,13 +154,20 @@ export class Payment {
           },
         }),
       );
-      if (!wasAlone) problem = new PaymentError("other-tab");
+      // The other tab may have saved its payment while this one was not listening.
+      if (!wasAlone && !this.#isSaved()) problem = new PaymentError("other-tab");
     } catch (error) {
       problem = toProblem(error);
     }
     this.#isPaying = false;
     if (problem) this.#backToWallet(before, wallet.account, price, problem);
     else this.resume();
+  }
+
+  /** Says whether this browser has a payment that may have been sent. */
+  #isSaved(): boolean {
+    const saved = this.#store.load();
+    return saved === "unreadable" || saved?.mayBeSent === true;
   }
 
   /** Deletes a finished payment from this browser. After a refund, the invoice can be paid again. */
