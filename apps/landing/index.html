@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0e1226" />
     <title>NoSnitch: see what your ZEC swaps reveal</title>
     <meta
       name="description"
@@ -21,71 +22,143 @@
     <meta property="og:image" content="https://nosnitch.xyz/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A payout with its amount and address highlighted" />
+    <meta property="og:image:alt" content="A covered payment on white paper, and its yellow copy that anyone can read" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@nosnitchxyz" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header>
+    <header class="wrap">
       <a class="wordmark" href="/">No<mark>Snitch</mark></a>
-      <a href="https://app.nosnitch.xyz">Snitch Check</a>
+      <nav aria-label="On this page">
+        <a href="#leak">How it leaks</a>
+        <a href="#tools">Tools</a>
+        <a href="#privacy">Who sees what</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <a class="button small" href="https://app.nosnitch.xyz">Open the app</a>
     </header>
 
     <main>
-      <section>
-        <h1>Your private swap has a snitch.</h1>
-        <p class="lead">
-          Swap into shielded ZEC on NEAR Intents, and the bridge that pays you leaves the amount and
-          your address readable to everyone. See what it said about you.
-        </p>
-        <p>
-          <a class="button" href="https://app.nosnitch.xyz">Check your address</a>
-        </p>
-        <p class="note">Runs in your browser. Your address is never sent anywhere.</p>
+      <section class="hero wrap">
+        <div class="stack">
+          <h1>Your private swap has a snitch.</h1>
+          <p class="lead">
+            Swap into shielded ZEC on NEAR Intents, and the bridge that pays you leaves a copy. It
+            shows the amount and your address to everyone. See what it says about you.
+          </p>
+          <p class="actions">
+            <a class="button" href="https://app.nosnitch.xyz">Check your address</a>
+            <a href="#leak">See how it leaks</a>
+          </p>
+          <p class="note">Runs in your browser. Your address is never sent anywhere.</p>
+        </div>
 
-      <figure class="slips">
-        <div class="slip">
-          <h2>What you expect</h2>
-          <dl>
-            <div>
-              <dt>Amount</dt>
-              <dd><span class="redacted">Hidden</span></dd>
+        <figure class="copies">
+          <input type="checkbox" id="lift" checked />
+          <div class="pile">
+            <div class="sheet copy">
+              <h2>What anyone can read</h2>
+              <dl>
+                <div>
+                  <dt>Amount</dt>
+                  <dd>4.20 ZEC</dd>
+                </div>
+                <div>
+                  <dt>Paid to</dt>
+                  <dd>u1example…swap</dd>
+                </div>
+                <div>
+                  <dt>Your balance</dt>
+                  <dd><span class="covered">Hidden</span></dd>
+                </div>
+                <div>
+                  <dt>Where it goes next</dt>
+                  <dd><span class="covered">Hidden</span></dd>
+                </div>
+              </dl>
             </div>
-            <div>
-              <dt>Paid to</dt>
-              <dd><span class="redacted">Hidden</span></dd>
+            <div class="sheet top">
+              <h2>What you expect</h2>
+              <dl>
+                <div>
+                  <dt>Amount</dt>
+                  <dd><span class="covered">Hidden</span></dd>
+                </div>
+                <div>
+                  <dt>Paid to</dt>
+                  <dd><span class="covered">Hidden</span></dd>
+                </div>
+                <div>
+                  <dt>Your balance</dt>
+                  <dd><span class="covered">Hidden</span></dd>
+                </div>
+                <div>
+                  <dt>Where it goes next</dt>
+                  <dd><span class="covered">Hidden</span></dd>
+                </div>
+              </dl>
             </div>
-          </dl>
-        </div>
-        <div class="slip">
-          <h2>What anyone can read</h2>
-          <dl>
-            <div>
-              <dt>Amount</dt>
-              <dd><mark>4.20 ZEC</mark></dd>
-            </div>
-            <div>
-              <dt>Paid to</dt>
-              <dd><mark>u1example…swap</mark></dd>
-            </div>
-          </dl>
-        </div>
-        <figcaption>An example. The payouts it stands for are real.</figcaption>
-      </figure>
+          </div>
+          <figcaption>
+            <label for="lift">
+              <span class="when-lifted">Put the top sheet back</span>
+              <span class="when-covered">Lift the top sheet</span>
+            </label>
+            <span class="note">An example. The payouts it stands for are real.</span>
+          </figcaption>
+        </figure>
       </section>
 
-      <section>
-        <p class="figures">
-          We read <mark>44,401 payouts</mark> worth <mark>303,298 ZEC</mark>. Of those, 23% went to an
-          address that was paid more than once, so anyone can add them up.
-        </p>
-        <p class="note">Bridge payouts from 1 September to 26 December 2026.</p>
+      <section class="ledger">
+        <div class="wrap stack">
+          <h2>44,766 payouts, and anyone can read every one.</h2>
+          <figure>
+            <img
+              src="/payouts.svg"
+              alt="Payouts per day. Most days have 200 to 300, and three days in September have more than 2,000."
+              width="1180"
+              height="1000"
+            />
+            <div class="months" aria-hidden="true">
+              <span>September</span><span>October</span><span>November</span><span>December</span>
+            </div>
+            <figcaption>
+              Payouts per day. The tallest bar is 21 September, with 3,210 payouts.
+            </figcaption>
+          </figure>
+          <dl class="facts">
+            <div>
+              <dt>ZEC paid out in the open</dt>
+              <dd>306,715</dd>
+            </div>
+            <div>
+              <dt>addresses it went to</dt>
+              <dd>37,701</dd>
+            </div>
+            <div>
+              <dt>payouts to an address that was paid more than once, so anyone can add them up</dt>
+              <dd>10,081</dd>
+            </div>
+            <div>
+              <dt>payouts to one single address</dt>
+              <dd>793</dd>
+            </div>
+          </dl>
+          <p class="note">
+            Bridge payouts from 1 September to 28 December 2026.
+            <a href="https://app.nosnitch.xyz">The app counts on.</a>
+          </p>
+        </div>
       </section>
 
-      <section>
-        <h2>How it gets out</h2>
-        <ol>
+      <section class="wrap stack" id="leak">
+        <h2>The key to your payout is 64 zeros.</h2>
+        <p class="key" aria-hidden="true">
+          <span>0000000000000000</span><span>0000000000000000</span><span>0000000000000000</span
+          ><span>0000000000000000</span>
+        </p>
+        <ol class="steps">
           <li>
             <h3>You swap</h3>
             <p>You ask for shielded ZEC and give your address. So far, so private.</p>
@@ -108,26 +181,207 @@
         <p>Zcash itself isn’t broken. The leak is in how the bridge pays out.</p>
       </section>
 
-      <section>
-        <h2>What you can do</h2>
-        <p>
-          Use a new address for every swap. Each payout stays public, but they no longer share an
-          address. Then check the addresses you used before, so you know what is already out.
-        </p>
-        <p><a class="button" href="https://app.nosnitch.xyz">Check your address</a></p>
+      <section class="wrap stack" id="tools">
+        <h2>Check what is out. Then stop adding to it.</h2>
+        <div class="tools">
+          <article class="tool wide">
+            <div>
+              <h3>Snitch Check</h3>
+              <p>
+                Paste a Zcash address and see every bridge payout to it that anyone can read. The
+                search runs on your device.
+              </p>
+              <p><a class="button small" href="https://app.nosnitch.xyz">Check your address</a></p>
+            </div>
+            <div class="sheet copy" aria-hidden="true">
+              <h4>3 payouts to this address are public</h4>
+              <dl>
+                <div><dt>12 Sep 2026</dt><dd>1.25 ZEC</dd></div>
+                <div><dt>3 Oct 2026</dt><dd>0.80 ZEC</dd></div>
+                <div><dt>19 Nov 2026</dt><dd>2.15 ZEC</dd></div>
+                <div class="sum"><dt>Anyone can add them up</dt><dd>4.20 ZEC</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <article class="tool">
+            <div>
+              <h3>Invoice</h3>
+              <p>
+                Send a client a link. They pay USDT on BNB Chain, and you receive shielded ZEC at an
+                address you use once.
+              </p>
+              <p class="status">In testing</p>
+            </div>
+            <div class="sheet" aria-hidden="true">
+              <h4>Invoice for 1,200 USDT</h4>
+              <dl>
+                <div><dt>From</dt><dd>Dana</dd></div>
+                <div><dt>For</dt><dd>Logo design</dd></div>
+                <div><dt>Goes to</dt><dd>u1example…once</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <article class="tool">
+            <div>
+              <h3>Receipt</h3>
+              <p>
+                One link proves that the payment arrived. Whoever opens it checks the proof in their
+                own browser.
+              </p>
+              <p class="status">In testing</p>
+            </div>
+            <div class="sheet" aria-hidden="true">
+              <h4>Payment receipt <span class="stamp">Paid</span></h4>
+              <dl>
+                <div><dt>1Click signed the deal</dt><dd>Confirmed</dd></div>
+                <div><dt>The USDT arrived</dt><dd>Confirmed</dd></div>
+                <div><dt>The ZEC arrived</dt><dd>Confirmed</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <article class="tool">
+            <div>
+              <h3>Cash-out</h3>
+              <p>
+                Send shielded ZEC from your own wallet, with a QR code or NoirWallet. USDT arrives at
+                a BNB Chain address you choose.
+              </p>
+              <p class="status">In testing</p>
+            </div>
+            <div class="sheet" aria-hidden="true">
+              <h4>Your cash-out</h4>
+              <dl>
+                <div><dt>You send</dt><dd>2.50 ZEC</dd></div>
+                <div><dt>You get</dt><dd>USDT</dd></div>
+                <div><dt>On</dt><dd>BNB Chain</dd></div>
+              </dl>
+            </div>
+          </article>
+        </div>
       </section>
 
-      <section class="next">
-        <h2>Next: get paid without oversharing</h2>
-        <p>
-          Send a client a payment link. They pay USDT on BNB Chain from the wallet they already have.
-          You receive shielded ZEC at a new address each time.
+      <section class="wrap stack" id="privacy">
+        <h2>One payment, and who sees what.</h2>
+        <p class="lead">
+          An invoice payment is still partly public. We would rather show you which part than promise
+          you that everything is hidden.
         </p>
-        <p class="note">It’s built, and we’re testing it before we open it.</p>
+        <ol class="route">
+          <li><strong>Your client</strong> sends USDT on BNB Chain</li>
+          <li><strong>1Click by NEAR Intents</strong> exchanges it</li>
+          <li><strong>You</strong> receive shielded ZEC at a new address</li>
+        </ol>
+        <div class="sheet matrix">
+          <table>
+            <caption>What each of them can read about one paid invoice. Black means covered.</caption>
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">Client</th>
+                <th scope="col">1Click</th>
+                <th scope="col">Anyone</th>
+                <th scope="col">NoSnitch</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Your client’s wallet</th>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="hidden"><span>Covered</span></td>
+              </tr>
+              <tr>
+                <th scope="row">The amount, and this invoice’s address</th>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="hidden"><span>Covered</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Your name and your note</th>
+                <td class="reads"><span>Reads it</span></td>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Your balance</th>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Where the ZEC goes next</th>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+                <td class="hidden"><span>Covered</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          Each invoice has its own address, so it doesn’t lead to your others. Invoices paid from the
+          same wallet can still be linked through that wallet. A cash-out is another swap, so its
+          amount and addresses are public too.
+        </p>
+      </section>
+
+      <section class="wrap questions" id="questions">
+        <h2>Questions</h2>
+        <div>
+          <details>
+            <summary>Do you see the address I check?</summary>
+            <p>
+              No. Your browser downloads the same list of payouts as everyone else’s, and compares
+              your address with it on your device. Like any website, ours sees the IP address that
+              opens a page. We keep no log of it.
+            </p>
+          </details>
+          <details>
+            <summary>Which swaps does the check cover?</summary>
+            <p>
+              Swaps into shielded ZEC that the NEAR Intents bridge has paid out since 1 September
+              2026. Other bridges aren’t part of it.
+            </p>
+          </details>
+          <details>
+            <summary>Can I take a payout back out of public view?</summary>
+            <p>
+              No. It stays readable for good. You can stop adding to it: use a new address for every
+              swap, so that the payouts don’t share one.
+            </p>
+          </details>
+          <details>
+            <summary>Do you ever hold my money?</summary>
+            <p>
+              No. NoSnitch has no accounts and no contract. A wallet pays 1Click’s one-time deposit
+              address directly, and 1Click pays the other side.
+            </p>
+          </details>
+          <details>
+            <summary>When do invoices and cash-outs open?</summary>
+            <p>They’re built. We’re testing them with our own money before anyone else uses theirs.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="wrap last">
+        <h2>Find out what is already out.</h2>
+        <div class="stack">
+          <p class="lead">Then use a new address for your next swap.</p>
+          <a class="button" href="https://app.nosnitch.xyz">Check your address</a>
+        </div>
       </section>
     </main>
 
-    <footer>
+    <footer class="wrap">
+      <a class="wordmark" href="/">No<mark>Snitch</mark></a>
       <p>
         NoSnitch never holds your money. It isn’t affiliated with Zcash, NEAR, or BNB Chain.
       </p>
