@@ -10,6 +10,6 @@ awk '/^```ts/ { inside = 1; next } /^```/ { inside = 0 } inside' README.md >"$pr
 tsc=$PWD/../../node_modules/.bin/tsc
 cd "$project"
 echo '{ "type": "module" }' >package.json
-npm install --silent --no-audit --no-fund ./package.tgz
+npm install --ignore-scripts --silent --no-audit --no-fund ./package.tgz
 "$tsc" --strict --module nodenext --target es2023 --lib es2023,dom examples.ts
 node examples.js
