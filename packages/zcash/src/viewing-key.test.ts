@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
+import { parseAddress } from "./address.ts";
+import noirWallet from "./test-vectors/noir-wallet.json" with { type: "json" };
 import vectors from "./test-vectors/viewing-keys.json" with { type: "json" };
 import { encodeUnified } from "./unified.ts";
 import { indexReader, ownsReceiver, parseViewingKey, receiverAt } from "./viewing-key.ts";
@@ -23,6 +25,17 @@ test("makes the official addresses from full and incoming viewing keys", () => {
       assert.equal(bytesToHex(receiver), orchard);
       assert.equal(indexReader(key)(receiver.subarray(0, 11)), BigInt(index));
     }
+  }
+});
+
+test("fits the key and the addresses that NoirWallet uses in its own tests", () => {
+  const key = keyOf(noirWallet.viewingKey);
+  for (const text of noirWallet.addresses) {
+    const address = parseAddress(text);
+    assert.ok(address?.kind === "shielded" && address.orchard);
+    assert.equal(ownsReceiver(key, address.orchard), true);
+    // The first address of the wallet, so Snitch Check finds payouts to it.
+    assert.equal(indexReader(key)(address.orchard.subarray(0, 11)), 0n);
   }
 });
 
