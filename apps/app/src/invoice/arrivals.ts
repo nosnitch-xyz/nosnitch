@@ -10,7 +10,8 @@ export type Arrival =
   | { status: "checking" | "unknown" | "none" | "shared" }
   | { status: "arrived"; zatoshi: bigint; time: number };
 
-function payoutsFor(invoice: Invoice, state: HistoryState): HistoryPayout[] {
+/** Lists the payouts that can be for this invoice, oldest first. */
+export function payoutsFor(invoice: Invoice, state: HistoryState): HistoryPayout[] {
   const address = parseAddress(invoice.address);
   if (state.status !== "ready" || address?.kind !== "shielded" || !address.orchard) return [];
   const since = earliestPayment(invoice);

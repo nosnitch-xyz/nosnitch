@@ -242,9 +242,19 @@ address, and USDT arrives at a BNB Chain address they choose.
 
 The deposit address is transparent. Everyone can read the amount on Zcash, and the NEAR Intents
 explorer adds the BNB Chain address and the refund address, of which the app keeps only the Orchard
-receiver. A payment from a shielded balance does not
-show which payments the ZEC came from. An amount equal to a recent invoice still suggests it, so the
-page advises against that.
+receiver. A payment from a shielded balance does not show which payments the ZEC came from.
+
+The amount can still give it away. So the form compares it, on the device, with the payouts that everyone
+can read:
+
+- If it is within 1% of what an invoice in this browser brought in, the form names that invoice. It also
+  counts the other payouts of that size since then. With fewer than 10, it warns.
+- Otherwise it says how many payouts of the last 7 days had about this size.
+- Without the newest payouts it says that it can't compare, and never that an amount is fine.
+
+This matters most right after a payment. In the first 44,832 payouts, a cash-out of the same amount within
+a day would match no other payout in a third of the cases. The check looks at amounts only. It can't see
+other hints, such as a BNB Chain address that was used before, and it doesn't promise that nobody can guess.
 
 ## Who sees what
 
