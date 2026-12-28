@@ -1,8 +1,8 @@
-import { Column, Heading, Row, SmartLink, Text } from "@once-ui-system/core";
-import type { ReactNode } from "react";
+import { Column, SmartLink, Text } from "@once-ui-system/core";
 import { Exposed, Redacted } from "../Evidence.tsx";
 import { formatCount, formatTime, formatZec } from "../format.ts";
 import type { Receipt } from "../lib/receipt-link.ts";
+import { Fact, Facts, Sheet } from "../Sheet.tsx";
 import type { Checks, Verdict } from "./judge.ts";
 import styles from "./receipt.module.css";
 
@@ -15,27 +15,6 @@ const STAMP: Record<Verdict, string> = {
   failed: "Not proven",
   unfinished: "Not checked",
 };
-
-function Line({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
-  return (
-    <Row
-      as="div"
-      fillWidth
-      gap="16"
-      paddingY="12"
-      borderTop
-      s={{ direction: "column", gap: "4" }}
-      className={styles.line}
-    >
-      <Text as="dt" onBackground="neutral-medium" className={styles.label}>
-        {label}
-      </Text>
-      <Text as="dd" className={styles.value}>
-        {children}
-      </Text>
-    </Row>
-  );
-}
 
 interface PaperProps {
   receipt: Receipt;
@@ -51,13 +30,13 @@ export function Paper({ receipt, checks, verdict }: Readonly<PaperProps>) {
   const payout = checks.payout.status === "passed" ? checks.payout.fact : null;
   const height = payout?.height ?? receipt.height;
   return (
-    <Column as="section" aria-labelledby="paper-title" className={styles.paper} fillWidth gap="24">
-      <Row fillWidth wrap horizontal="between" vertical="center" gap="16">
-        <Heading as="h2" id="paper-title" textVariant="display-strong-xs">
-          Payment receipt
-        </Heading>
-        <span className={styles.stamp}>{STAMP[verdict]}</span>
-      </Row>
+    <Sheet
+      title={
+        <span className={styles.head}>
+          Payment receipt <span className={styles.stamp}>{STAMP[verdict]}</span>
+        </span>
+      }
+    >
       <Column gap="8">
         <Text textVariant="display-strong-m">
           <Exposed>{invoice.amount} USDT</Exposed>
@@ -68,59 +47,59 @@ export function Paper({ receipt, checks, verdict }: Readonly<PaperProps>) {
               arrived as <Exposed>{formatZec(payout.zatoshi)}</Exposed>
             </>
           ) : (
-            "is what the link says. The checks below show what is confirmed."
+            "is what the link says. The three checks show what is confirmed."
           )}
         </Text>
       </Column>
-      <Column as="dl" fillWidth>
+      <Facts>
         {invoice.from && (
-          <Line label="Invoice from">
+          <Fact label="Invoice from">
             <bdi>{invoice.from}</bdi>
-          </Line>
+          </Fact>
         )}
         {invoice.note && (
-          <Line label="For">
+          <Fact label="For">
             <bdi>{invoice.note}</bdi>
-          </Line>
+          </Fact>
         )}
-        <Line label="Invoice made">{formatTime(invoice.created)}</Line>
-        {sent && <Line label="USDT sent">{formatTime(sent.time)}</Line>}
+        <Fact label="Invoice made">{formatTime(invoice.created)}</Fact>
+        {sent && <Fact label="USDT sent">{formatTime(sent.time)}</Fact>}
         {sent && (
-          <Line label="From wallet">
+          <Fact label="From wallet" isLong>
             <Exposed>{sent.from}</Exposed>
-          </Line>
+          </Fact>
         )}
         {quote && (
-          <Line label="Deposit address">
+          <Fact label="Deposit address" isLong>
             <Exposed>{quote.depositAddress}</Exposed>
-          </Line>
+          </Fact>
         )}
-        <Line label="BNB Chain transaction">
+        <Fact label="BNB Chain transaction" isLong>
           <SmartLink href={`${TRANSACTION_URL}${hash}`}>{hash}</SmartLink>
-        </Line>
+        </Fact>
         {payout && (
-          <Line label="ZEC arrived">
+          <Fact label="ZEC arrived">
             about {formatTime(payout.time)}, estimated from nearby blocks
-          </Line>
+          </Fact>
         )}
-        <Line label="At ZEC address">
+        <Fact label="At ZEC address" isLong>
           <Exposed>{invoice.address}</Exposed>
-        </Line>
-        <Line label="Zcash block">
+        </Fact>
+        <Fact label="Zcash block">
           <SmartLink href={`${ZCASH_BLOCK_URL}${String(height)}`}>{formatCount(height)}</SmartLink>
-        </Line>
-        <Line label="Balance of the receiver">
+        </Fact>
+        <Fact label="Balance of the receiver">
           <Redacted label="not public" />
-        </Line>
-        <Line label="Where the ZEC went next">
+        </Fact>
+        <Fact label="Where the ZEC went next">
           <Redacted label="not public" />
-        </Line>
-      </Column>
+        </Fact>
+      </Facts>
       <Text textVariant="body-default-s" onBackground="neutral-medium">
         Times are in your time zone, {Intl.DateTimeFormat().resolvedOptions().timeZone}. Nobody
         signed the name, the note, and the date of the invoice. Whoever made the link could change
         them.
       </Text>
-    </Column>
+    </Sheet>
   );
 }
