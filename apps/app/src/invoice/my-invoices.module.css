@@ -53,6 +53,10 @@
   text-align: right;
 }
 
+.confirm {
+  justify-self: end;
+}
+
 .question:empty {
   display: none;
 }
@@ -72,5 +76,9 @@
 
   .question {
     text-align: left;
+  }
+
+  .confirm {
+    justify-self: start;
   }
 }

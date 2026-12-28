@@ -70,11 +70,9 @@ function InvoiceRow({ invoice, arrival, onRemove }: RowProps) {
       </span>
       {isAsking && (
         // On its own row, because next to "Keep" it would be right under the pointer.
-        <Row className={`${styles.actions} ${styles.confirm}`}>
-          <Button variant="secondary" onClick={onRemove}>
-            Yes, remove
-          </Button>
-        </Row>
+        <Button variant="secondary" onClick={onRemove} className={styles.confirm}>
+          Yes, remove
+        </Button>
       )}
     </li>
   );
