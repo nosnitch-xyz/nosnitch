@@ -1,8 +1,10 @@
 import { Button, Column, Feedback, Heading, Row, SmartLink, Text } from "@once-ui-system/core";
 import { useEffect, useState } from "react";
-import { formatZec } from "../format.ts";
-import type { Quote, SwapStatus } from "../lib/one-click/index.ts";
+import type { SwapStatus } from "../lib/one-click/index.ts";
+import { Columns, Stack } from "../PageFrame.tsx";
 import { Panel } from "../Panel.tsx";
+import { Steps } from "../Steps.tsx";
+import { CashOutSheets } from "./CashOutSheets.tsx";
 import { CopyField } from "./CopyField.tsx";
 import {
   type CashOut,
@@ -20,6 +22,17 @@ import { useSwapStatus } from "./useSwapStatus.ts";
 const TRANSACTION_URL = "https://bscscan.com/tx/";
 const TRANSACTION_HASH = /^0x[\da-f]{64}$/i;
 
+const STEPS = ["Price", "Send", "Swap", "Arrive"];
+/** How many steps are done. A stage that needs a decision or is about a problem has no place in them. */
+const STEPS_DONE: Partial<Record<Stage, number>> = {
+  send: 1,
+  "in-wallet": 1,
+  sent: 1,
+  arriving: 1,
+  swapping: 2,
+  done: STEPS.length,
+};
+
 function useIsPast(time: number): boolean {
   const [isPast, setIsPast] = useState(() => Date.now() >= time);
   useEffect(() => {
@@ -32,30 +45,6 @@ function useIsPast(time: number): boolean {
     };
   }, [time]);
   return isPast;
-}
-
-/** What the user agreed to, to compare with the wallet and with what arrives. */
-function Terms({ quote }: Readonly<{ quote: Quote }>) {
-  const terms = [
-    ["You send", formatZec(quote.amount)],
-    ["You get", `about ${showUsdt(quote.amountOut)}, at least ${showUsdt(quote.minAmountOut)}`],
-    ["USDT goes to", quote.recipient],
-    ["ZEC comes back to", quote.refundTo],
-  ];
-  return (
-    <Column as="dl" gap="12" fillWidth>
-      {terms.map(([term, value]) => (
-        <div key={term}>
-          <Text as="dt" onBackground="neutral-medium">
-            {term}
-          </Text>
-          <Text as="dd" style={{ margin: 0, overflowWrap: "anywhere" }}>
-            {value}
-          </Text>
-        </div>
-      ))}
-    </Column>
-  );
 }
 
 /** Links to the USDT transfer on BNB Chain. */
@@ -114,6 +103,7 @@ export function CashOutProgress({ cashOut }: Readonly<{ cashOut: CashOut }>) {
   const [problem, setProblem] = useState<string | null>(null);
   const stage = stageOf({ sent, status: swap?.status ?? null, isTooLate, isPaying });
   const { title, body } = stageText(stage, cashOut, swap);
+  const done = STEPS_DONE[stage];
   const isLate = isTooLate && (stage === "too-late" || stage === "sent" || stage === "unconfirmed");
   const needsHelp = isLate || stage === "failed" || stage === "unknown";
 
@@ -129,41 +119,49 @@ export function CashOutProgress({ cashOut }: Readonly<{ cashOut: CashOut }>) {
   };
 
   return (
-    <Panel aria-label="Your cash-out">
-      <Column gap="12" role="status">
-        <Heading as="h2" textVariant="display-strong-xs">
-          {title}
-        </Heading>
-        <Text>{body}</Text>
-        {isFailing && (
-          <Feedback
-            tone="warning"
-            title="We can’t reach 1Click right now"
-            description="We keep trying. Your cash-out is saved in this browser."
+    <Columns>
+      <Panel aria-label="Your cash-out">
+        {done !== undefined && <Steps names={STEPS} done={done} />}
+        <Column gap="12" role="status">
+          <Heading as="h2" textVariant="display-strong-xs">
+            {title}
+          </Heading>
+          <Text>{body}</Text>
+          {isFailing && (
+            <Feedback
+              tone="warning"
+              title="We can’t reach 1Click right now"
+              description="We keep trying. Your cash-out is saved in this browser."
+            />
+          )}
+        </Column>
+        <Payout swap={swap} />
+        {stage === "send" && (
+          <PayOptions
+            quote={quote}
+            payWithNoirWallet={() => void pay()}
+            isPaying={isPaying}
+            problem={problem}
           />
         )}
-      </Column>
-      <Payout swap={swap} />
-      {stage === "send" && (
-        <PayOptions
-          quote={quote}
-          payWithNoirWallet={() => void pay()}
-          isPaying={isPaying}
-          problem={problem}
+        {needsHelp && (
+          <>
+            <CopyField
+              id="deposit"
+              label="Deposit address, only for support"
+              value={quote.depositAddress}
+            />
+            <SmartLink href={SUPPORT_URL}>1Click’s support on Telegram</SmartLink>
+          </>
+        )}
+        <NextStep cashOut={cashOut} stage={stage} isTooLate={isTooLate} />
+      </Panel>
+      <Stack>
+        <CashOutSheets
+          {...quote}
+          youGet={`about ${showUsdt(quote.amountOut)}, at least ${showUsdt(quote.minAmountOut)}`}
         />
-      )}
-      {needsHelp && (
-        <>
-          <CopyField
-            id="deposit"
-            label="Deposit address, only for support"
-            value={quote.depositAddress}
-          />
-          <SmartLink href={SUPPORT_URL}>1Click’s support on Telegram</SmartLink>
-        </>
-      )}
-      <Terms quote={quote} />
-      <NextStep cashOut={cashOut} stage={stage} isTooLate={isTooLate} />
-    </Panel>
+      </Stack>
+    </Columns>
   );
 }

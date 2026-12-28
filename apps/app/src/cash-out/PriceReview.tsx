@@ -1,6 +1,6 @@
 import { Button, Feedback, Heading, Text } from "@once-ui-system/core";
 import { useState } from "react";
-import { Exposed, Redacted } from "../Evidence.tsx";
+import { Exposed } from "../Evidence.tsx";
 import { formatZec } from "../format.ts";
 import type { Price, Swap } from "../lib/one-click/index.ts";
 import { Panel } from "../Panel.tsx";
@@ -47,10 +47,6 @@ export function PriceReview({ swap, price, isRefundShortened }: Readonly<PriceRe
           doesn’t become public, and refunds still reach the same wallet.
         </Text>
       )}
-      <Text>
-        What stays covered, if you send from a shielded balance: the payments this ZEC came from{" "}
-        <Redacted label="not public" />
-      </Text>
       <Text onBackground="neutral-medium">
         The price moves. You see the final one together with the deposit address, before you send
         anything.
