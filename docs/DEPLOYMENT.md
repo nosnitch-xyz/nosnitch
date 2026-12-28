@@ -125,6 +125,10 @@ its log shows the reason:
 
 To rebuild the file from the chain, delete it in the container and restart the container.
 
+The landing page shows a snapshot of the same data. To update it, run `pnpm history` and then
+`pnpm --filter @nosnitch/history snapshot`. That draws the chart again and prints the figures for the
+text in `apps/landing/index.html`.
+
 ## Check
 
 On the server:
