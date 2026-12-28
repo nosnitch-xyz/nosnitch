@@ -121,6 +121,12 @@ export function MyInvoices({ history, retry }: MyInvoicesProps) {
             </Button>
           )}
         </Row>
+        {arrivals.some(({ status }) => status === "arrived") && (
+          <span>
+            It went to your wallet as shielded ZEC, and its price moves. Keep it there, or{" "}
+            <a href="/cash-out">turn some of it into USDT</a>.
+          </span>
+        )}
         <ul className={styles.list}>
           {invoices.map((invoice, index) => (
             <InvoiceRow

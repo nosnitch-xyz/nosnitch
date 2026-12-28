@@ -28,7 +28,7 @@ swaps apart. NoSnitch shows people what the bridge says about them today.
 | **Snitch Check** | Shows which payouts to your Zcash address, or to your whole wallet, are public                                                                    | Live       |
 | **Invoice**      | Makes a payment link. The client pays USDT on BNB Chain, and you receive shielded ZEC at a new address, which NoirWallet users get with one click | In testing |
 | **Receipt**      | Proves a payment with a link. The reader's browser checks 1Click's signature, BNB Chain, and Zcash                                                | In testing |
-| **Cash-out**     | Turns shielded ZEC into USDT on BNB Chain, from NoirWallet or any Zcash wallet                                                                    | In testing |
+| **Cash-out**     | Turns shielded ZEC into USDT on BNB Chain, and warns if the amount points to an invoice                                                           | In testing |
 
 "In testing" means built and online, but not used with real money yet.
 
