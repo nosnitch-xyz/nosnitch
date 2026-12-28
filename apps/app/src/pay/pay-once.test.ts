@@ -116,6 +116,17 @@ test("looks for a payment of another tab before it pays", async () => {
   assert.equal(world.count("wallet"), 1);
 });
 
+test("follows a payment that another tab saved while this one was busy", async () => {
+  world.sendUsdt = never;
+  const other = await world.open();
+  await other.connect();
+  world.isHeard = false;
+  await world.pay();
+  await other.pay();
+  assert.equal(other.step, "sent");
+  assert.equal(world.count("wallet"), 1);
+});
+
 test("follows a payment that another tab starts", async () => {
   const watching = await world.open();
   await world.pay();
