@@ -4,6 +4,7 @@ import { InvoiceSheet, PublicSheet } from "../InvoiceSheets.tsx";
 import { decodeInvoice, type Invoice } from "../lib/invoice-link.ts";
 import { Columns, Stack } from "../PageFrame.tsx";
 import { PageIntro } from "../PageIntro.tsx";
+import { OpenInvoice } from "./OpenInvoice.tsx";
 import { PaymentPanel } from "./PaymentPanel.tsx";
 import { Payment } from "./payment.ts";
 import { WalletSection } from "./WalletSection.tsx";
@@ -58,12 +59,6 @@ function InvoicePage({ invoice }: Readonly<{ invoice: Invoice }>) {
 export default function PayPage() {
   const fragment = useSyncExternalStore(subscribeToHash, () => location.hash);
   const invoice = useMemo(() => decodeInvoice(fragment), [fragment]);
-  if (!invoice)
-    return (
-      <PageIntro title="This invoice link doesn’t work.">
-        Part of it is missing or was changed on the way. Ask whoever sent it for the link again, and
-        open all of it.
-      </PageIntro>
-    );
+  if (!invoice) return <OpenInvoice isDamaged={fragment.length > 1} />;
   return <InvoicePage key={fragment} invoice={invoice} />;
 }
