@@ -1,5 +1,9 @@
+import { newReceiver, orchardAddress, type ViewingKey } from "@nosnitch/zcash";
 import { Button, Column, Feedback, Input, Row, Spinner, Text } from "@once-ui-system/core";
+import { useRef } from "react";
 import { formatCount } from "../format.ts";
+import { requestViewingKey } from "../lib/noir-wallet.ts";
+import { NoirWalletButton } from "../NoirWalletButton.tsx";
 import type { AddressCheck } from "./address-check.ts";
 
 const NOT_CHECKED = {
@@ -72,8 +76,15 @@ interface AddressFieldProps {
 
 export function AddressField(props: Readonly<AddressFieldProps>) {
   const { value, onValueChange, error, check, retry } = props;
+  // Asked for once, and never saved.
+  const viewingKey = useRef<ViewingKey>(null);
+  const makeAddress = async () => {
+    viewingKey.current ??= await requestViewingKey();
+    onValueChange(orchardAddress(newReceiver(viewingKey.current)));
+  };
+
   return (
-    <div>
+    <Column gap="16" fillWidth>
       <Input
         id="address"
         label="Your new ZEC address"
@@ -88,13 +99,10 @@ export function AddressField(props: Readonly<AddressFieldProps>) {
         autoCapitalize="off"
         spellCheck={false}
       />
-      <div role="status">
-        {check && (
-          <Column fillWidth paddingTop="16">
-            <Notice check={check} retry={retry} />
-          </Column>
-        )}
-      </div>
-    </div>
+      <NoirWalletButton needsViewingKey onClick={makeAddress}>
+        New address from NoirWallet
+      </NoirWalletButton>
+      <div role="status">{check && <Notice check={check} retry={retry} />}</div>
+    </Column>
   );
 }

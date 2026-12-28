@@ -1,11 +1,20 @@
+import { ownsReceiver, parseAddress, parseViewingKey } from "@nosnitch/zcash";
 import { expect, type Page } from "@playwright/test";
 import { invoice, link } from "./invoice.ts";
+import { NoirWallet } from "./noir-wallet.ts";
 import { dontSee, press, see, test } from "./world.ts";
-import { ALICE, BOB, CAROL } from "./zcash-network.ts";
+import { ALICE, ALICE_KEY, BOB, CAROL } from "./zcash-network.ts";
 
 const address = (page: Page) => page.getByLabel("Your new ZEC address");
 const list = (page: Page) => page.locator("#your-invoices");
 const rows = (page: Page) => list(page).getByRole("listitem");
+
+function orchardOf(text: string): Uint8Array {
+  const parsed = parseAddress(text);
+  if (parsed?.kind !== "shielded" || !parsed.orchard)
+    throw new Error(`No Orchard address: ${text}`);
+  return parsed.orchard;
+}
 
 async function create(page: Page, to: string, note: string): Promise<void> {
   await address(page).fill(to);
@@ -39,6 +48,35 @@ test("the person who gets paid sees the ZEC arrive", async ({ page, context, wor
   await expect(rows(page)).toHaveCount(1);
   await expect(list(page)).toBeFocused();
   await expect(rows(other)).toHaveCount(1);
+});
+
+test("NoirWallet gives every invoice a new address", async ({ page, context, world }) => {
+  const noirWallet = new NoirWallet();
+  await noirWallet.install(context);
+  const key = parseViewingKey(ALICE_KEY);
+  await page.goto("/invoice");
+  noirWallet.declineViewingKey();
+  await press(page, "New address from NoirWallet");
+  await see(page, "You declined the request in your wallet");
+  await expect(address(page)).toHaveValue("");
+
+  const made: string[] = [];
+  for (const note of ["Logo design", "Website"]) {
+    await press(page, "New address from NoirWallet");
+    await expect(address(page)).not.toHaveValue(made.at(-1) ?? "");
+    made.push(await address(page).inputValue());
+    await see(page, "This address isn’t in any bridge payout we read");
+    await create(page, made.at(-1) ?? "", note);
+  }
+  expect(new Set(made).size).toBe(2);
+  const receivers = made.map((text) => orchardOf(text));
+  expect(receivers.map((receiver) => key && ownsReceiver(key, receiver))).toEqual([true, true]);
+
+  const [first] = receivers;
+  if (first) world.zcash.mine({ ...ALICE, receiver: first }, 2_480_000n);
+  await press(page, "Check again");
+  await expect(rows(page).filter({ hasText: "Logo design" })).toContainText("0.0248 ZEC arrived");
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/uview1|uivk1/);
 });
 
 test("an address with payouts needs a second thought", async ({ page }) => {
