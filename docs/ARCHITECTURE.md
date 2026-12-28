@@ -101,7 +101,8 @@ sequenceDiagram
 ```
 
 The person getting paid opens the same link to see whether it is paid. No server notifies them.
-Cloudflare refuses the payment page in countries that the 1Click terms exclude.
+Cloudflare refuses the payment and cash-out pages [where the 1Click terms exclude
+them](DEPLOYMENT.md#country-rule).
 
 Two rules decide what the page offers: never lose track of money that was sent, and never pay twice.
 
