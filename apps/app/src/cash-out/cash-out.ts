@@ -8,10 +8,10 @@ import {
   type Swap,
   type SwapStatus,
 } from "../lib/one-click/index.ts";
+import { savedText } from "../lib/saved-text.ts";
 import { rememberAddress } from "../lib/used-addresses.ts";
 import { plainZec } from "./fields.ts";
 
-const KEY = "cash-out";
 const SENT = ["no", "maybe", "yes"] as const;
 
 export interface CashOut {
@@ -27,25 +27,9 @@ export class NotSavedError extends Error {
   override name = "NotSavedError";
 }
 
-const subscribers = new Set<() => void>();
+const storage = savedText("cash-out");
 
-/** For `useSyncExternalStore(subscribeToSaved, getSaved)`. Other tabs change the cash-out too. */
-export function subscribeToSaved(onChange: () => void): () => void {
-  subscribers.add(onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    subscribers.delete(onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-export function getSaved(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null; // The browser blocks storage. Saving then fails too, before any address is shown.
-  }
-}
+export const { subscribe: subscribeToSaved, get: getSaved } = storage;
 
 /** Reads a saved cash-out. Returns null if there is none, or if 1Click did not sign its quote. */
 export function readCashOut(saved: string | null): CashOut | null {
@@ -58,17 +42,12 @@ export function readCashOut(saved: string | null): CashOut | null {
     : null;
 }
 
-function notify(): void {
-  for (const onChange of subscribers) onChange();
-}
-
 function save({ quote, sendBefore, sent }: CashOut): void {
   try {
-    localStorage.setItem(KEY, [sent, sendBefore, quote.stored].join(" "));
+    storage.set([sent, sendBefore, quote.stored].join(" "));
   } catch (cause) {
     throw new NotSavedError("The browser did not save the cash-out", { cause });
   }
-  notify();
 }
 
 /** Gets a deposit address and saves it. The page shows only what is saved. */
@@ -83,8 +62,7 @@ export async function startCashOut(swap: Swap): Promise<void> {
 
 /** Stops following the cash-out. Only for one that is finished, or that got no ZEC. */
 export function forgetCashOut(): void {
-  localStorage.removeItem(KEY);
-  notify();
+  storage.remove();
 }
 
 /** Changes the mark unless the saved cash-out is another one by now. */

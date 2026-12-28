@@ -1,11 +1,11 @@
 import { Button, Column, Feedback, Row, Spinner, Text } from "@once-ui-system/core";
 import { useSyncExternalStore } from "react";
+import { CopyButton } from "../CopyButton.tsx";
 import { Exposed } from "../Evidence.tsx";
 import { formatTime, formatZec } from "../format.ts";
 import { getWallets, subscribeToWallets, type Wallet } from "../lib/bnb-chain/index.ts";
 import type { Invoice } from "../lib/invoice-link.ts";
 import type { Price } from "../lib/one-click/index.ts";
-import { CopyButton } from "./CopyButton.tsx";
 import type { Payment } from "./payment.ts";
 import { problemText } from "./problem.ts";
 import type { Unpaid } from "./state.ts";

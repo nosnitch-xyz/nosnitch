@@ -74,6 +74,10 @@ each invoice.
 The app keeps only the Orchard receiver of that address, because 1Click publishes all of it. Another
 receiver could link invoices to each other.
 
+The browser that made an invoice keeps its link in `localStorage` and lists it with what arrived. It
+searches the same payouts as Snitch Check, on the device. If two invoices in the list have the same
+address, it doesn't guess which one was paid.
+
 ```mermaid
 sequenceDiagram
   participant P as Payer's browser
@@ -230,6 +234,7 @@ page advises against that.
 | Everyone, in the NEAR Intents explorer | The payer's wallet, the invoice's address, and the amounts, searchable by address                                                                                                                                                 |
 | Everyone, after a cash-out             | The ZEC amount, the BNB Chain address that got the USDT, and the refund address                                                                                                                                                   |
 | Anyone with an invoice link            | Everything in that invoice                                                                                                                                                                                                        |
+| Anyone who uses the same browser       | The invoices made in it, until they are removed from the list                                                                                                                                                                     |
 
 **What NoSnitch does not hide:** the link between a payer's wallet and one invoice. NEAR Intents
 publishes it.

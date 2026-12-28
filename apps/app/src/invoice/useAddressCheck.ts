@@ -17,5 +17,5 @@ export function useAddressCheck(address: string) {
     () => orchard && checkAddress(state, orchard, isReused),
     [orchard, state, isReused],
   );
-  return { orchard, check, retry };
+  return { orchard, check, history: state, retry };
 }

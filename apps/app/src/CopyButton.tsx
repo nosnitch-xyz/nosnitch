@@ -1,7 +1,13 @@
 import { Button, Row, Text } from "@once-ui-system/core";
 import { useState } from "react";
 
-export function CopyButton({ text, label }: Readonly<{ text: string; label: string }>) {
+type CopyButtonProps = Readonly<{
+  text: string;
+  label: string;
+  variant?: "primary" | "secondary";
+}>;
+
+export function CopyButton({ text, label, variant = "secondary" }: CopyButtonProps) {
   const [message, setMessage] = useState("");
   const copy = async () => {
     try {
@@ -13,7 +19,7 @@ export function CopyButton({ text, label }: Readonly<{ text: string; label: stri
   };
   return (
     <Row gap="12" wrap vertical="center">
-      <Button variant="secondary" onClick={() => void copy()}>
+      <Button variant={variant} onClick={() => void copy()}>
         {label}
       </Button>
       <Text role="status">{message}</Text>

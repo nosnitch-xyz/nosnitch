@@ -1,9 +1,9 @@
 import { Button, Column, Heading, Row, SmartLink, Spinner, Text } from "@once-ui-system/core";
 import type { ReactNode, Ref } from "react";
+import { CopyButton } from "../CopyButton.tsx";
 import type { Invoice } from "../lib/invoice-link.ts";
 import { Panel } from "../Panel.tsx";
 import { Steps } from "../Steps.tsx";
-import { CopyButton } from "./CopyButton.tsx";
 import { describe } from "./describe.tsx";
 import type { Payment } from "./payment.ts";
 import type { State } from "./state.ts";

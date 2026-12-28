@@ -15,12 +15,14 @@ import {
   MIN_USDT,
   removeHidden,
 } from "../lib/invoice-link.ts";
+import { saveInvoice } from "../lib/saved-invoices.ts";
 import { rememberAddress } from "../lib/used-addresses.ts";
 import { Columns, Stack } from "../PageFrame.tsx";
 import { PageIntro } from "../PageIntro.tsx";
 import { Fact } from "../Sheet.tsx";
 import { AddressField } from "./AddressField.tsx";
 import { InvoiceLink } from "./InvoiceLink.tsx";
+import { MyInvoices, MyInvoicesLink } from "./MyInvoices.tsx";
 import { useAddressCheck } from "./useAddressCheck.ts";
 
 const EMPTY = { address: "", amount: "", from: "", note: "" };
@@ -100,7 +102,7 @@ function Preview(invoice: InvoiceText) {
 export default function NewInvoice() {
   const [text, setText] = useState(EMPTY);
   const [wasSubmitted, setWasSubmitted] = useState(false);
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [made, setMade] = useState<{ invoice: Invoice; isSaved: boolean } | null>(null);
   const clockError = useClockError();
 
   const address = text.address.trim();
@@ -112,12 +114,12 @@ export default function NewInvoice() {
     amount: wasSubmitted ? errors.amount : null,
   };
 
-  const { orchard, check, retry } = useAddressCheck(address);
+  const { orchard, check, history, retry } = useAddressCheck(address);
   const isChecking = check?.status === "checking";
 
   const edit = (field: keyof typeof EMPTY) => (value: string) => {
     setText((old) => ({ ...old, [field]: removeHidden(value) }));
-    setInvoice(null);
+    setMade(null);
   };
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -126,63 +128,68 @@ export default function NewInvoice() {
     if (invalid) document.getElementById(invalid)?.focus();
     else if (orchard && !isChecking) {
       rememberAddress(orchard);
-      setInvoice({
+      const invoice = {
         // 1Click publishes the whole address. Another part of it could link this invoice to others.
         address: orchardAddress(orchard),
         amount,
         created: Math.floor((Date.now() - clockError.current) / 1000),
         from: text.from.trim(),
         note: text.note.trim(),
-      });
+      };
+      setMade({ invoice, isSaved: saveInvoice(invoice) });
     }
   };
 
   return (
-    <Columns>
-      <Stack>
-        <PageIntro title="Get paid without oversharing.">
-          Make a link for one payment. Your client pays in USDT, and you get shielded ZEC.
-        </PageIntro>
-        <form onSubmit={submit} noValidate>
-          <Column gap="24">
-            <AddressField
-              value={text.address}
-              onValueChange={edit("address")}
-              error={visibleErrors.address}
-              check={check}
-              retry={retry}
-            />
-            <Input
-              id="amount"
-              label="Amount in USDT"
-              description={`From ${formatCount(MIN_USDT)} to ${formatCount(MAX_USDT)} USDT.`}
-              value={text.amount}
-              onValueChange={edit("amount")}
-              error={visibleErrors.amount !== null}
-              errorMessage={visibleErrors.amount}
-              required
-              focusRing
-              inputMode="decimal"
-              autoComplete="off"
-            />
-            <DetailFields note={text.note} from={text.from} edit={edit} />
-            <Button type="submit" loading={isChecking}>
-              {check?.status === "used" || check?.status === "reused"
-                ? "Create link anyway"
-                : "Create link"}
-            </Button>
-          </Column>
-        </form>
-      </Stack>
-      <Stack>
-        {invoice && <InvoiceLink key={invoice.created} invoice={invoice} pastedAddress={address} />}
-        <Preview
-          address={orchard ? orchardAddress(orchard) : ""}
-          amount={errors.amount ? "" : amount}
-          from={text.from.trim()}
-          note={text.note.trim()}
-        />
-      </Stack>
-    </Columns>
+    <>
+      <Columns>
+        <Stack>
+          <PageIntro title="Get paid without oversharing.">
+            Make a link for one payment. Your client pays in USDT, and you get shielded ZEC.
+          </PageIntro>
+          <MyInvoicesLink />
+          <form onSubmit={submit} noValidate>
+            <Column gap="24">
+              <AddressField
+                value={text.address}
+                onValueChange={edit("address")}
+                error={visibleErrors.address}
+                check={check}
+                retry={retry}
+              />
+              <Input
+                id="amount"
+                label="Amount in USDT"
+                description={`From ${formatCount(MIN_USDT)} to ${formatCount(MAX_USDT)} USDT.`}
+                value={text.amount}
+                onValueChange={edit("amount")}
+                error={visibleErrors.amount !== null}
+                errorMessage={visibleErrors.amount}
+                required
+                focusRing
+                inputMode="decimal"
+                autoComplete="off"
+              />
+              <DetailFields note={text.note} from={text.from} edit={edit} />
+              <Button type="submit" loading={isChecking} disabled={made !== null}>
+                {check?.status === "used" || check?.status === "reused"
+                  ? "Create link anyway"
+                  : "Create link"}
+              </Button>
+            </Column>
+          </form>
+        </Stack>
+        <Stack>
+          {made && <InvoiceLink {...made} pastedAddress={address} />}
+          <Preview
+            address={orchard ? orchardAddress(orchard) : ""}
+            amount={errors.amount ? "" : amount}
+            from={text.from.trim()}
+            note={text.note.trim()}
+          />
+        </Stack>
+      </Columns>
+      <MyInvoices history={history} retry={retry} />
+    </>
   );
 }
