@@ -1,7 +1,8 @@
 import { bytesToNumberLE, numberToBytesLE } from "@noble/curves/utils.js";
 import { blake2b } from "@noble/hashes/blake2.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
-import { encodePoint, groupHash, Pallas, type Point } from "./pallas.ts";
+import { encodePoint, groupHash, Pallas } from "./pallas.ts";
+import { sinsemillaCommitment } from "./sinsemilla.ts";
 import type { Pool } from "./transaction.ts";
 
 // Section numbers refer to the Zcash protocol specification, https://zips.z.cash/protocol/protocol.pdf
@@ -21,29 +22,7 @@ const MESSAGE_BITS = 1086n;
 /** Where the last field element starts. */
 const PSI_OFFSET = 831n;
 
-const hashStart = groupHash("z.cash:SinsemillaQ", utf8ToBytes("z.cash:Orchard-NoteCommit-M"));
-const blindingBase = groupHash("z.cash:Orchard-NoteCommit-r", new Uint8Array());
-const chunkPoints = new Map<number, Point>();
-
-/** One of 1024 fixed points. Computing them all takes about half a second, so do it on demand. */
-function chunkPoint(chunk: number): Point {
-  const known = chunkPoints.get(chunk);
-  if (known) return known;
-  const point = groupHash("z.cash:SinsemillaS", numberToBytesLE(chunk, 4));
-  chunkPoints.set(chunk, point);
-  return point;
-}
-
-/** The x-coordinate of NoteCommit^Orchard (5.4.8.4), a Sinsemilla hash (5.4.1.9) plus a blind. */
-function commit(message: bigint, randomness: bigint): Uint8Array {
-  let point = hashStart;
-  for (let offset = 0n; offset < MESSAGE_BITS; offset += 10n) {
-    const chunk = Number((message >> offset) & 1023n);
-    // The specification rejects sums of equal points. Finding one would mean breaking the curve.
-    point = point.double().add(chunkPoint(chunk));
-  }
-  return numberToBytesLE(point.add(blindingBase.multiplyUnsafe(randomness)).toAffine().x, 32);
-}
+const noteCommitment = sinsemillaCommitment("z.cash:Orchard-NoteCommit", MESSAGE_BITS);
 
 /** Derives what a genuine action holds for this note (4.7.3, with ZIP 2005 for Ironwood). */
 export function deriveNote({ pool, receiver, zatoshi, nullifier, seed }: Note) {
@@ -68,8 +47,9 @@ export function deriveNote({ pool, receiver, zatoshi, nullifier, seed }: Note) {
       : expandSeed(5, nullifier),
   );
   const ephemeralSecret = Fn.create(expandSeed(4, nullifier));
+  const message = bytesToNumberLE(contents) | (psi << PSI_OFFSET);
   return {
-    commitment: commit(bytesToNumberLE(contents) | (psi << PSI_OFFSET), randomness),
+    commitment: numberToBytesLE(noteCommitment(message, randomness), 32),
     ephemeralSecret,
     ephemeralKey: encodePoint(base.multiplyUnsafe(ephemeralSecret)),
   };

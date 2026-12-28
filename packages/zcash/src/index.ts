@@ -13,3 +13,4 @@ export {
   payoutCount,
 } from "./history.ts";
 export { type Payout, readPayouts } from "./payout.ts";
+export { ownsReceiver, parseViewingKey, receiverAt, type ViewingKey } from "./viewing-key.ts";
