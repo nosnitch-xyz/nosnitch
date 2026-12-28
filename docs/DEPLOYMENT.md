@@ -93,7 +93,7 @@ Change the script, not the site file. The next run overwrites the file.
 
 ## Deploy and roll back
 
-Every merge to `main` deploys. To roll back, open **Rollback** in the Coolify application and pick
+With Coolify, every merge to `main` deploys. To roll back, open **Rollback** in the Coolify application and pick
 the image of an earlier commit. If it is no longer listed, revert the change on `main`. No data has
 to be undone.
 
@@ -102,7 +102,7 @@ seconds.
 
 ### Without Coolify
 
-The same files work with Docker alone. From a checkout, with `server` as the SSH name:
+This is how nosnitch.xyz runs today. The same files work with Docker alone. From a checkout, with `server` as the SSH name:
 
 ```sh
 git archive main | ssh server 'mkdir -p /srv/nosnitch && tar x -C /srv/nosnitch'

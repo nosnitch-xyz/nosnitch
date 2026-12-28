@@ -2,47 +2,75 @@
 
 See what your swaps say about you. Then get paid without oversharing.
 
-[nosnitch.xyz](https://nosnitch.xyz) · [@nosnitchxyz](https://x.com/nosnitchxyz)
+[nosnitch.xyz](https://nosnitch.xyz) · [Open the app](https://app.nosnitch.xyz) ·
+[@nosnitchxyz](https://x.com/nosnitchxyz)
 
-> Snitch Check is live. Invoices, receipts, and cash-outs are built, and open after a test with
-> real money.
+![Snitch Check: the latest public payouts, with the addresses covered, and a chart of all of them](docs/images/snitch-check.png)
 
-## Snitch Check
+## The problem
 
-When you swap into shielded ZEC on NEAR Intents, a bridge pays you out. It encrypts each payout with
-an all-zero outgoing viewing key, so anyone can read the amount and the address. Snitch Check shows
-which payouts to your address are public.
+People swap into shielded ZEC on NEAR Intents to keep their money private. The bridge that pays them
+out encrypts a copy of each payout with a key of 64 zeros. Everyone has that key, so anyone can read
+the amount and the address.
 
-Your address stays in the browser. The page downloads one file with every past payout, adds the
-newest blocks from a public Zcash light server, and compares them on your device.
+From 1 September to 28 December 2026, that exposed **44,766 payouts** worth **306,715 ZEC**. About
+10,000 of them went to an address that was paid more than once, so anyone can add them up. Zcash itself
+is not broken. The leak is in how the bridge pays out.
 
-## Layout
+## What NoSnitch does
 
-| Path             | Contents                                                       |
-| ---------------- | -------------------------------------------------------------- |
-| `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/) |
-| `apps/landing`   | The marketing page: static HTML, no JavaScript                 |
-| `apps/history`   | A job that collects past bridge payouts into one file          |
-| `packages/zcash` | Zcash logic with no UI, shared by the apps                     |
+| Tool             | What it does                                                                                                     | Status     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Snitch Check** | Shows which payouts to your Zcash address are public                                                             | Live       |
+| **Invoice**      | Makes a payment link. The client pays USDT on BNB Chain, and you receive shielded ZEC at an address you use once | In testing |
+| **Receipt**      | Proves a payment with a link. The reader's browser checks 1Click's signature, BNB Chain, and Zcash               | In testing |
+| **Cash-out**     | Turns shielded ZEC into USDT on BNB Chain, from NoirWallet or any Zcash wallet                                   | In testing |
 
-## Develop
+"In testing" means built and online, but not used with real money yet.
 
-Needs Node.js 24 and pnpm.
+There is no account, no database, and no smart contract. Invoices and receipts live in their links, and
+no address or amount reaches our server. [Who sees what](docs/ARCHITECTURE.md#who-sees-what) lists what
+still becomes public.
+
+![A new invoice, with the paper the client sees and the yellow copy that anyone can read](docs/images/invoice.png)
+
+## Why ZEC and BNB Chain
+
+- **For ZEC:** a freelancer can earn shielded ZEC from a client who has never heard of Zcash. The client
+  only needs USDT and a wallet.
+- **For BNB Chain:** its USDT becomes a way to pay people who want privacy, with a plain transfer that
+  works in every wallet. The cash-out brings the money back to BNB Chain.
+
+## Integrations
+
+| Service                                                 | Used for                                                                | Code                                                    |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| BNB Chain                                               | Connect a wallet, send USDT, screen the payer, and confirm the transfer | [`lib/bnb-chain`](apps/app/src/lib/bnb-chain)           |
+| [NoirWallet](https://zknoir.com)                        | Pay a cash-out from a shielded balance                                  | [`lib/noir-wallet.ts`](apps/app/src/lib/noir-wallet.ts) |
+| [1Click by NEAR Intents](https://docs.near-intents.org) | Quotes, whose signature the browser checks, and the state of a swap     | [`lib/one-click`](apps/app/src/lib/one-click)           |
+| Zcash light servers                                     | Read bridge payouts and verify each one against its note commitment     | [`packages/zcash`](packages/zcash/src)                  |
+
+None of them needs an API key.
+
+## Check the leak yourself
+
+[`payout.ts`](packages/zcash/src/payout.ts) opens a payout with 32 zero bytes. This command does it for
+every payout since September 2026 and counts them. The first run takes 5 to 20 minutes.
 
 ```sh
 pnpm install
-pnpm dev        # both sites; the terminal prints their URLs
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build      # output in apps/*/dist
+pnpm history
+pnpm --filter @nosnitch/history snapshot
 ```
 
-Snitch Check needs the payout history. The first run reads every payout since September 2026, which
-takes a few minutes. Later runs only add new blocks.
+## Run it
+
+You need Node.js 24 and pnpm.
 
 ```sh
-pnpm history    # writes apps/app/public/history.bin
+pnpm install
+pnpm history    # past payouts for Snitch Check; later runs only add new blocks
+pnpm dev        # both sites; the terminal prints their URLs
 ```
 
 To run everything as in production, with the security headers and the hourly job, you only need Docker:
@@ -51,14 +79,27 @@ To run everything as in production, with the security headers and the hourly job
 docker compose up --build
 ```
 
-The landing page is at <http://localhost:4190> and the app at <http://app.localhost:4190>. The payout
-history appears after the job's first run.
+The landing page is then at <http://localhost:4190> and the app at <http://app.localhost:4190>. The
+payout history appears after the job's first run.
 
-## Deploy
+Invoices, payments, and cash-outs use the real networks, because 1Click has no test network. The pages
+are `/invoice` and `/cash-out`.
 
-Coolify deploys every merge to `main`. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) explains the setup.
+## Code
+
+| Path             | Contents                                                       |
+| ---------------- | -------------------------------------------------------------- |
+| `apps/app`       | The product: static, React and [Once UI](https://once-ui.com/) |
+| `apps/landing`   | The marketing page: static HTML, no JavaScript                 |
+| `apps/history`   | A job that collects past bridge payouts into one file          |
+| `packages/zcash` | Zcash logic with no UI, shared by the apps                     |
+
+Before a pull request, run `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
 
 ## More
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, who sees what, and why.
-See [CONTRIBUTING.md](CONTRIBUTING.md) before you open a PR.
+- [Architecture](docs/ARCHITECTURE.md): how the parts fit together, who sees what, and why
+- [Deployment](docs/DEPLOYMENT.md): how to install, run, and check the server
+- [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md)
+
+NoSnitch isn't affiliated with Zcash, NEAR, or BNB Chain. [MIT License](LICENSE).
