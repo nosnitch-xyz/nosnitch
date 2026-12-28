@@ -223,3 +223,30 @@ test("no deposit address without a saved copy", async ({ page }) => {
   await see(page, "Your browser didn’t save this cash-out");
   await dontSee(page, ZEC_DEPOSIT);
 });
+
+test("the form warns about an amount that points to an invoice", async ({ page, world }) => {
+  await page.goto("/invoice");
+  await page.getByLabel("Your new ZEC address").fill(ALICE.full);
+  await page.getByLabel("Amount in USDT").fill("20");
+  await page.getByLabel("What it is for").fill("Logo design");
+  await press(page, "Create link");
+  world.zcash.mine(ALICE, 2_480_000n);
+
+  await page.goto("/cash-out");
+  await amount(page).fill("0.0247"); // a little less, for the fee of the wallet
+  await see(page, "This looks like your invoice “Logo design”");
+  await see(page, "no other public payout had about this size, so anyone could connect the two");
+  await amount(page).fill("0.3");
+  await see(page, "One public payout in the last 7 days had about this size");
+  await amount(page).fill("0.7");
+  await see(page, "the amount points to none of them");
+  await dontSee(page, "This looks like your invoice");
+});
+
+test("the form never calls an amount safe without the newest payouts", async ({ page, world }) => {
+  world.zcash.isUp = false;
+  await page.goto("/cash-out");
+  await amount(page).fill("0.7");
+  await see(page, "We couldn’t compare this amount with the newest payouts");
+  await dontSee(page, "points to none of them");
+});

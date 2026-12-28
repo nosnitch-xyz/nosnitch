@@ -4,11 +4,10 @@ import { useMemo } from "react";
 import { connectNoirWallet } from "../lib/noir-wallet.ts";
 import { wasAddressUsed } from "../lib/used-addresses.ts";
 import { NoirWalletButton } from "../NoirWalletButton.tsx";
-import { useHistory } from "../useHistory.ts";
+import type { HistoryState } from "../useHistory.ts";
 
 /** Warns about an address that already says something about its owner. */
-function usePublicTrace(address: string): string | null {
-  const { state } = useHistory();
+function usePublicTrace(address: string, state: HistoryState): string | null {
   return useMemo(() => {
     const parsed = parseAddress(address);
     if (parsed?.kind === "transparent")
@@ -27,10 +26,12 @@ interface RefundFieldProps {
   value: string;
   onValueChange: (value: string) => void;
   error: string | null;
+  history: HistoryState;
 }
 
-export function RefundField({ value, onValueChange, error }: Readonly<RefundFieldProps>) {
-  const trace = usePublicTrace(value.trim());
+export function RefundField(props: Readonly<RefundFieldProps>) {
+  const { value, onValueChange, error, history } = props;
+  const trace = usePublicTrace(value.trim(), history);
 
   return (
     <Column gap="12" fillWidth>

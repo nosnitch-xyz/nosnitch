@@ -2,6 +2,8 @@ import { Button, Column, Feedback, Input } from "@once-ui-system/core";
 import { type SubmitEvent, useState } from "react";
 import { type Price, previewSwap, type Swap } from "../lib/one-click/index.ts";
 import { Columns, Stack } from "../PageFrame.tsx";
+import { useHistory } from "../useHistory.ts";
+import { AmountCheck } from "./AmountCheck.tsx";
 import { CashOutSheets } from "./CashOutSheets.tsx";
 import { parseZec, recipientError, refundError, shortenRefund } from "./fields.ts";
 import { PriceReview } from "./PriceReview.tsx";
@@ -23,21 +25,26 @@ type FieldsProps = Readonly<{
 }>;
 
 function Fields({ text, edit, visible }: FieldsProps) {
+  const { state: history } = useHistory();
+  const amount = parseZec(text.amount);
   return (
     <>
-      <Input
-        id="amount"
-        label="Amount in ZEC"
-        description="Don’t cash out the exact amount of an invoice that was just paid. Anyone could match the two."
-        value={text.amount}
-        onValueChange={edit("amount")}
-        error={visible("amount") !== null}
-        errorMessage={visible("amount")}
-        required
-        focusRing
-        inputMode="decimal"
-        autoComplete="off"
-      />
+      <Column gap="16" fillWidth>
+        <Input
+          id="amount"
+          label="Amount in ZEC"
+          description="Everyone will see this amount. We compare it with the public payouts, in your browser."
+          value={text.amount}
+          onValueChange={edit("amount")}
+          error={visible("amount") !== null}
+          errorMessage={visible("amount")}
+          required
+          focusRing
+          inputMode="decimal"
+          autoComplete="off"
+        />
+        <div role="status">{amount && <AmountCheck amount={amount} history={history} />}</div>
+      </Column>
       <Input
         id="recipient"
         label="BNB Chain address for the USDT"
@@ -52,7 +59,12 @@ function Fields({ text, edit, visible }: FieldsProps) {
         autoCapitalize="off"
         spellCheck={false}
       />
-      <RefundField value={text.refund} onValueChange={edit("refund")} error={visible("refund")} />
+      <RefundField
+        value={text.refund}
+        onValueChange={edit("refund")}
+        error={visible("refund")}
+        history={history}
+      />
     </>
   );
 }
