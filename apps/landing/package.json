@@ -7,7 +7,7 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@fontsource-variable/archivo": "~5.3.1",
+    "@fontsource-variable/archivo": "~6.0.2",
     "@fontsource-variable/martian-mono": "~5.3.1",
     "vite": "^8.4.6"
   }
