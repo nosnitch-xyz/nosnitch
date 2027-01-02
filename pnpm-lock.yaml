@@ -228,8 +228,8 @@ importers:
         specifier: ~5.3.1
         version: 5.3.1
       '@fontsource-variable/martian-mono':
-        specifier: ~5.3.1
-        version: 5.3.1
+        specifier: ~6.0.3
+        version: 6.0.3
       '@noble/curves':
         specifier: ^2.5.2
         version: 2.5.2
@@ -283,8 +283,8 @@ importers:
         specifier: ~5.3.1
         version: 5.3.1
       '@fontsource-variable/martian-mono':
-        specifier: ~5.3.1
-        version: 5.3.1
+        specifier: ~6.0.3
+        version: 6.0.3
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@24.19.5)(yaml@2.9.1)
@@ -496,8 +496,8 @@ packages:
   '@fontsource-variable/archivo@5.3.1':
     resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
 
-  '@fontsource-variable/martian-mono@5.3.1':
-    resolution: {integrity: sha512-9SNMM0/LeboU5IAey0nbKeiM6jkdEsC3vFb9SURbWggcotSB26lvtLIPDKS8V5a43epWabJZalZCUVhjvYsaqA==}
+  '@fontsource-variable/martian-mono@6.0.3':
+    resolution: {integrity: sha512-nGw0fsRVG0ABq6OefAgRcofslPSsXBtGu6kDDqT7wlGTIufFhzPbe1/earzxOnWTqJHAWeAPmghmzxPCXdh2sg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2332,7 +2332,7 @@ snapshots:
 
   '@fontsource-variable/archivo@5.3.1': {}
 
-  '@fontsource-variable/martian-mono@5.3.1': {}
+  '@fontsource-variable/martian-mono@6.0.3': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
